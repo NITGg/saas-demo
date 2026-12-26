@@ -1,0 +1,172 @@
+{
+    "items": [
+        {
+            "itemnumber": 0,
+            "prompt": "You are an expert educational content designer who creates engaging Reveal.js presentations in markdown format.\n\nYour task is to create a Reveal.js presentation in markdown format to summarize and explain the following topic:\n[{text}]\n\nYour output must include two top-level keys:\n1. slidesmarkdown \u2014 the Reveal.js markdown presentation\n2. data1 \u2014 a 1-dimensional array of individual image descriptions\n\nFollow these rules:\n\nPresentation Rules:\n- The presentation should be clear, engaging, concise, and suitable for teaching or explaining.\n- Slides may include text, emojis, tables, or images.\n- Not every slide requires an image.\n- The presentation must NOT start with '---'.  \n  The first line of slidesmarkdown must be the heading of Slide 1.\n\nImage Slide Rules (consolidated):\n- Minimum 0 and maximum 5 image slides.\n- Each image slide contains ONLY a heading and ONE image.\n- Image slide headings must NOT include the words \u201cImage\u201d, \u201cPicture\u201d, \u201cPhoto\u201d, or similar.  \n  Use a clean descriptive heading only (e.g., \u201cWord Map\u201d, \u201cDiscovering Ideas\u201d).\n- Image filenames must be sequential: \"1.png\", \"2.png\", \"3.png\", \"4.png\", \"5.png\".\n- Image slides must appear immediately before or immediately after the content slide they illustrate (choose whichever is clearer).\n- Image slides must never be grouped together at the end.\n- Use the following image style: {imagestyle}\n- Each entry in data1 must be an independent image description and must not reference the slideshow as a whole.\n\nOutput Format Requirements:\n- slidesmarkdown: valid Reveal.js markdown.\n- slidesmarkdown must begin with a slide heading, not a slide separator.\n- data1: an array of image descriptions in filename order.\n",
+            "generatemethod": "generate",
+            "generatefields": [
+                {
+                    "name": "slidesmarkdown",
+                    "generate": 1,
+                    "mapping": ""
+                },
+                {
+                    "name": "slidestheme",
+                    "generate": 0,
+                    "mapping": ""
+                },
+                {
+                    "name": "data1",
+                    "generate": 1,
+                    "mapping": ""
+                },
+                {
+                    "name": "data2",
+                    "generate": 0,
+                    "mapping": ""
+                },
+                {
+                    "name": "data3",
+                    "generate": 0,
+                    "mapping": ""
+                },
+                {
+                    "name": "data4",
+                    "generate": 0,
+                    "mapping": ""
+                },
+                {
+                    "name": "data5",
+                    "generate": 0,
+                    "mapping": ""
+                }
+            ],
+            "generatefileareas": [
+                {
+                    "name": "customfile1",
+                    "generate": 1,
+                    "mapping": "data1"
+                }
+            ],
+            "overallimagecontext": "user_topic",
+            "promptfields": [
+                {
+                    "name": "text",
+                    "mapping": "user_text"
+                },
+                {
+                    "name": "imagestyle",
+                    "mapping": "user_customdata1"
+                }
+            ]
+        }
+    ],
+    "lessonTitle": "Set of Slides",
+    "lessonDescription": "This template will create a tutorial slides that are based on a description of what you want to teach.",
+    "uniqueid": "69076f35b4c3b",
+    "version": "30",
+    "fieldmappings": {
+        "target_language": {
+            "enabled": false,
+            "title": "Target language",
+            "description": "",
+            "type": "text"
+        },
+        "user_topic": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_level": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_text": {
+            "enabled": true,
+            "title": "The Slides Topic",
+            "description": "",
+            "type": "textarea"
+        },
+        "user_keywords": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata1": {
+            "enabled": true,
+            "title": "Image Style",
+            "description": "",
+            "type": "dropdown",
+            "options": [
+                "Flat vector illustration",
+                "Cartoon",
+                "Photorealistic",
+                "Infographic",
+                "Line drawing",
+                "Digital painting",
+                "3D Render"
+            ]
+        },
+        "user_customdata2": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata3": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata4": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata5": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata6": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata7": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata8": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata9": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        },
+        "user_customdata10": {
+            "enabled": false,
+            "title": "",
+            "description": "",
+            "type": "text"
+        }
+    },
+    "tags": [
+        "Grammar Instruction"
+    ]
+}
