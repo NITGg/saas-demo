@@ -127,6 +127,30 @@ final class privacy_and_settings_test extends \core_privacy\tests\provider_testc
         $this->assertSame('claude-haiku-5-5', config::summary_model());
     }
 
+    public function test_choosing_gemini_switches_the_key_the_models_and_the_client(): void {
+        set_config('enabled', 1, 'local_nit_assistant');
+        set_config('dailybudget', '2.5', 'local_nit_assistant');
+        (new setting_secret('local_nit_assistant/apikey', 'k', '', ''))->write_setting('sk-ant-x');
+        $this->assertInstanceOf(llm\anthropic_client::class, \core\di::get(llm\client::class));
+
+        set_config('provider', 'gemini', 'local_nit_assistant');
+        $this->assertNull(config::apikey(), 'the Anthropic key is never sent to Google');
+        $this->assertFalse(config::usable());
+        (new setting_secret('local_nit_assistant/geminikey', 'k', '', ''))->write_setting('AQ.x');
+        $this->assertSame('AQ.x', config::apikey());
+        $this->assertTrue(config::usable());
+        $this->assertSame('gemini-3.8-flash', config::chat_model());
+        $this->assertSame('gemini-3.5-flash-lite', config::summary_model());
+        foreach (llm\profiles::MODEL['gemini'] as $model) {
+            $this->assertSame($model, llm\profiles::price_model($model), 'every model has a price');
+        }
+        \core\di::reset_container();
+        $this->assertInstanceOf(llm\gemini_client::class, \core\di::get(llm\client::class));
+
+        set_config('provider', 'nonsense', 'local_nit_assistant');
+        $this->assertSame('sk-ant-x', config::apikey(), 'an unknown provider falls back to Anthropic');
+    }
+
     /**
      * The Graph API version setting accepts its own default (v23.0 — the dot used to be rejected,
      * which blocked the upgrade "new settings" page) and empty, and refuses junk.

@@ -77,12 +77,30 @@ if ($hassiteconfig || has_capability('local/nit_assistant:manage', context_syste
         0
     ));
 
+    $settings->add(new admin_setting_configselect(
+        'local_nit_assistant/provider',
+        get_string('provider', 'local_nit_assistant'),
+        get_string('provider_desc', 'local_nit_assistant'),
+        \local_nit_assistant\llm\profiles::ANTHROPIC,
+        [
+            \local_nit_assistant\llm\profiles::ANTHROPIC => get_string('provider_anthropic', 'local_nit_assistant'),
+            \local_nit_assistant\llm\profiles::GEMINI => get_string('provider_gemini', 'local_nit_assistant'),
+        ]
+    ));
     $settings->add(new \local_nit_assistant\admin\setting_secret(
         'local_nit_assistant/apikey',
         get_string('apikey', 'local_nit_assistant'),
         get_string('apikey_desc', 'local_nit_assistant'),
         ''
     ));
+    $settings->add(new \local_nit_assistant\admin\setting_secret(
+        'local_nit_assistant/geminikey',
+        get_string('geminikey', 'local_nit_assistant'),
+        get_string('geminikey_desc', 'local_nit_assistant'),
+        ''
+    ));
+    $settings->hide_if('local_nit_assistant/apikey', 'local_nit_assistant/provider', 'neq', 'anthropic');
+    $settings->hide_if('local_nit_assistant/geminikey', 'local_nit_assistant/provider', 'neq', 'gemini');
 
     $settings->add(new admin_setting_configtext(
         'local_nit_assistant/dailybudget',

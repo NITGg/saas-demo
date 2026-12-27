@@ -16,7 +16,7 @@
 
 /**
  * Usage and cost of the assistant over the last 30 days (estimated from the
- * token counts and the price table; the Anthropic console has the exact bill).
+ * token counts and the price table; the provider's console has the exact bill).
  *
  * @package    local_nit_assistant
  * @copyright  2026 NIT

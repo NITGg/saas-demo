@@ -17,8 +17,8 @@
 namespace local_nit_assistant\llm;
 
 /**
- * The model the runtime talks to. The Anthropic implementation is the only class
- * that touches the SDK; tests swap in a fake through \core\di.
+ * The model the runtime talks to: Anthropic or Gemini, as the academy chose. The Anthropic
+ * implementation is the only class that touches the SDK; tests swap in a fake through \core\di.
  *
  * Request shape (array):
  *   model      string

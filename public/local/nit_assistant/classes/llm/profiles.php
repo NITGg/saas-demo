@@ -18,8 +18,8 @@ namespace local_nit_assistant\llm;
 
 /**
  * Model profiles and prices. Settings store a profile NAME; the model id is mapped
- * here. Prices are USD per token from Anthropic's pricing page (2026-10-12) —
- * bump PRICE_TABLE_VERSION when they change.
+ * here, per provider. Prices are USD per token from Anthropic's (2026-10-12) and
+ * Google's (2026-12-27) pricing pages — bump PRICE_TABLE_VERSION when they change.
  *
  * @package    local_nit_assistant
  * @copyright  2026 NIT
@@ -29,21 +29,37 @@ final class profiles {
     /** @var string[] Profile names, cheapest first. */
     public const NAMES = ['fast', 'standard', 'complex'];
 
-    /** @var array<string,string> Profile → model id. */
+    /** Claude (Anthropic). */
+    public const ANTHROPIC = 'anthropic';
+    /** Gemini (Google). */
+    public const GEMINI = 'gemini';
+
+    /** @var array<string,array<string,string>> Provider → profile → model id. */
     public const MODEL = [
-        'fast'     => 'claude-haiku-5-5',
-        'standard' => 'claude-sonnet-5-5',
-        'complex'  => 'claude-opus-5-5',
+        self::ANTHROPIC => [
+            'fast'     => 'claude-haiku-5-5',
+            'standard' => 'claude-sonnet-5-5',
+            'complex'  => 'claude-opus-5-5',
+        ],
+        self::GEMINI => [
+            'fast'     => 'gemini-3.5-flash-lite',
+            'standard' => 'gemini-3.8-flash',
+            'complex'  => 'gemini-4-hydrogen',
+        ],
     ];
 
     /** Date the prices below were taken. */
-    public const PRICE_TABLE_VERSION = '2026-10-12';
+    public const PRICE_TABLE_VERSION = '2026-12-27';
 
     /** @var array<string,array{in:float,out:float,cacheread:float,cachewrite:float}> Per million tokens; cachewrite = 5-minute TTL. */
     private const PRICES_PER_M = [
         'claude-haiku-5-5'  => ['in' => 0.10, 'out' => 0.50, 'cacheread' => 0.01, 'cachewrite' => 0.125],
         'claude-sonnet-5-5' => ['in' => 2.00, 'out' => 10.00, 'cacheread' => 0.20, 'cachewrite' => 2.50],
         'claude-opus-5-5'   => ['in' => 4.00, 'out' => 20.00, 'cacheread' => 0.20, 'cachewrite' => 5.00],
+        // Gemini reports no cache writes. 3.8 Flash is at its price from 2027-01-01 (half that before).
+        'gemini-3.5-flash-lite' => ['in' => 0.30, 'out' => 2.50, 'cacheread' => 0.03, 'cachewrite' => 0.30],
+        'gemini-3.8-flash'      => ['in' => 1.50, 'out' => 7.50, 'cacheread' => 0.15, 'cachewrite' => 1.50],
+        'gemini-4-hydrogen'     => ['in' => 1.50, 'out' => 7.50, 'cacheread' => 0.075, 'cachewrite' => 1.875],
     ];
 
     /** The most expensive entry: unknown models are priced as this, so the budget errs safe. */
@@ -53,10 +69,11 @@ final class profiles {
      * Model id for a profile name (unknown name → standard).
      *
      * @param string $profile
+     * @param string $provider
      * @return string
      */
-    public static function model(string $profile): string {
-        return self::MODEL[$profile] ?? self::MODEL['standard'];
+    public static function model(string $profile, string $provider = self::ANTHROPIC): string {
+        return self::MODEL[$provider][$profile] ?? self::MODEL[$provider]['standard'];
     }
 
     /**

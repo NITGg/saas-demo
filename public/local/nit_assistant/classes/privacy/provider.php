@@ -76,6 +76,9 @@ final class provider implements
         $collection->add_external_location_link('anthropic', [
             'messages' => 'privacy:metadata:anthropic:messages',
         ], 'privacy:metadata:anthropic');
+        $collection->add_external_location_link('gemini', [
+            'messages' => 'privacy:metadata:gemini:messages',
+        ], 'privacy:metadata:gemini');
         return $collection;
     }
 

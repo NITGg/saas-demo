@@ -50,12 +50,22 @@ final class config {
     }
 
     /**
-     * The academy's Anthropic key (decrypted), or null.
+     * The AI provider the academy chose (default: Anthropic).
+     *
+     * @return string profiles::ANTHROPIC | profiles::GEMINI
+     */
+    public static function provider(): string {
+        $provider = (string) get_config('local_nit_assistant', 'provider');
+        return isset(profiles::MODEL[$provider]) ? $provider : profiles::ANTHROPIC;
+    }
+
+    /**
+     * The academy's key for the chosen provider (decrypted), or null.
      *
      * @return string|null
      */
     public static function apikey(): ?string {
-        $key = crypto::config_secret('local_nit_assistant', 'apikey');
+        $key = crypto::config_secret('local_nit_assistant', self::provider() === profiles::GEMINI ? 'geminikey' : 'apikey');
         return $key === null || trim($key) === '' ? null : trim($key);
     }
 
@@ -139,7 +149,7 @@ final class config {
      * @return string
      */
     public static function chat_model(): string {
-        return profiles::model((string) (get_config('local_nit_assistant', 'chatprofile') ?: 'standard'));
+        return profiles::model((string) (get_config('local_nit_assistant', 'chatprofile') ?: 'standard'), self::provider());
     }
 
     /**
@@ -148,6 +158,6 @@ final class config {
      * @return string
      */
     public static function summary_model(): string {
-        return profiles::model((string) (get_config('local_nit_assistant', 'summaryprofile') ?: 'fast'));
+        return profiles::model((string) (get_config('local_nit_assistant', 'summaryprofile') ?: 'fast'), self::provider());
     }
 }

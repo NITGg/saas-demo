@@ -20,8 +20,8 @@ use local_nit_assistant\config;
 
 /**
  * "Test the AI connection" for admins: one tiny request with the academy's key and
- * chat model, reporting exactly what Anthropic answered (a wrong key, a model the
- * key can't use, the server unable to reach api.anthropic.com…).
+ * chat model, reporting exactly what the provider answered (a wrong key, a model the
+ * key can't use, the server unable to reach the API…).
  *
  * @package    local_nit_assistant
  * @copyright  2026 NIT
@@ -40,7 +40,7 @@ final class check {
         $started = microtime(true);
         try {
             // The same request a visitor's chat sends (prompt, context and tools), so any part of it
-            // Anthropic refuses shows up here — not only the key.
+            // the provider refuses shows up here — not only the key.
             $res = \core\di::get(client::class)->call([
                 'model' => config::chat_model(),
                 'system' => \local_nit_assistant\knowledge\prompt::system('sales', format_string(get_site()->fullname)),

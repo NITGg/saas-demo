@@ -19,6 +19,8 @@ namespace local_nit_assistant\local;
 use local_nit_assistant\config;
 use local_nit_assistant\llm\anthropic_client;
 use local_nit_assistant\llm\client;
+use local_nit_assistant\llm\gemini_client;
+use local_nit_assistant\llm\profiles;
 
 /**
  * Hook callbacks (db/hooks.php).
@@ -29,7 +31,7 @@ use local_nit_assistant\llm\client;
  */
 final class hook_callbacks {
     /**
-     * The model client is the Anthropic SDK with the academy's own key.
+     * The model client is the chosen provider's, with the academy's own key.
      *
      * @param \core\hook\di_configuration $hook
      * @return void
@@ -40,7 +42,10 @@ final class hook_callbacks {
             if ($key === null) {
                 throw new \moodle_exception('error_nokey', 'local_nit_assistant');
             }
-            return new anthropic_client($key, (float) config::LIMITS['turntimeout']);
+            $timeout = (float) config::LIMITS['turntimeout'];
+            return config::provider() === profiles::GEMINI
+                ? new gemini_client($key, $timeout)
+                : new anthropic_client($key, $timeout);
         });
         // WhatsApp Cloud API with the academy's own number (tests replace it too).
         $hook->add_definition(\local_nit_assistant\whatsapp\cloud::class, static function (): \local_nit_assistant\whatsapp\cloud {
