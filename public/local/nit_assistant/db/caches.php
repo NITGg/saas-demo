@@ -32,4 +32,11 @@ $definitions = [
         'simpledata' => false,
         'ttl' => 600,
     ],
+    // The text of tutor chats the academy chose not to store (chat\bodies), per conversation.
+    'tutorchat' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 7200,
+    ],
 ];

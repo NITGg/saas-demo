@@ -282,7 +282,7 @@ final class manager {
      *
      * @param int $days
      * @param int|null $now
-     * @return array ['days' => [...], 'models' => [...], 'totals' => [...]]
+     * @return array ['days' => [...], 'models' => [...], 'kinds' => [...], 'totals' => [...]]
      */
     public static function usage(int $days = 30, ?int $now = null): array {
         global $DB;
@@ -304,6 +304,14 @@ final class manager {
            ORDER BY SUM(cost) DESC',
             [$fromday]
         );
+        $kinds = $DB->get_records_sql(
+            'SELECT kind, COUNT(1) AS calls, SUM(cost) AS cost, SUM(inputtokens) AS tokensin, SUM(outputtokens) AS tokensout
+               FROM {local_nit_asst_event}
+              WHERE day >= ?
+           GROUP BY kind
+           ORDER BY SUM(cost) DESC',
+            [$fromday]
+        );
         $start = usergetmidnight($from);
         $convs = $DB->count_records_select('local_nit_asst_conv', 'timecreated >= ? AND messagecount > 0', [$start]);
         $leads = $DB->count_records_select('local_nit_asst_lead', 'timecreated >= ?', [$start]);
@@ -313,6 +321,7 @@ final class manager {
         return [
             'days' => array_values($daily),
             'models' => array_values($models),
+            'kinds' => array_values($kinds),
             'totals' => ['spent' => $spent, 'conversations' => $convs, 'leads' => $leads, 'handoffs' => $handoffs],
         ];
     }

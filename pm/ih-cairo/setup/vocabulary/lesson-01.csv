@@ -1,0 +1,13 @@
+order,arabic,arabic_vowelled,transliteration,english,reply_or_note,example_ar,example_en,audio_file
+1,السلام عليكم,السَّلامُ عَلَيْكُم,as-salāmu ʿalaykum,Peace be upon you (hello),Reply: وعليكم السلام — wa ʿalaykumu s-salām,السلام عليكم يا سارة.,"Hello, Sara.",v01_assalamu_alaykum.mp3
+2,مرحبًا,مَرْحَبًا,marḥaban,Hello / Hi,Informal; also مرحبا بك,مرحبًا! كيف حالك؟,Hi! How are you?,v02_marhaban.mp3
+3,أهلًا وسهلًا,أَهْلًا وَسَهْلًا,ahlan wa sahlan,Welcome,Reply: أهلًا بك — ahlan bik(a/i),أهلًا وسهلًا في القاهرة.,Welcome to Cairo.,v03_ahlan_wa_sahlan.mp3
+4,صباح الخير,صَباحُ الخَيْر,ṣabāḥ al-khayr,Good morning,Reply: صباح النور — ṣabāḥ an-nūr,صباح الخير يا توم.,"Good morning, Tom.",v04_sabah_alkhayr.mp3
+5,مساء الخير,مَساءُ الخَيْر,masāʾ al-khayr,Good evening,Reply: مساء النور — masāʾ an-nūr,مساء الخير يا أستاذة.,"Good evening, teacher.",v05_masa_alkhayr.mp3
+6,كيف حالك؟,كَيْفَ حالُكَ / حالُكِ؟,kayfa ḥāluk(a) / ḥāluk(i),How are you? (m / f),Egyptian: إزيك؟ izzayyak / izzayyik,كيف حالك اليوم؟,How are you today?,v06_kayfa_haluk.mp3
+7,بخير، الحمد لله,بِخَيْر، الحَمْدُ لِله,"bi-khayr, al-ḥamdu lillāh","Fine, thank God",Egyptian: كويس / كويسة الحمد لله,أنا بخير، الحمد لله.,"I am fine, thank God.",v07_bikhayr_alhamdulillah.mp3
+8,ما اسمك؟,ما اسْمُكَ / اسْمُكِ؟,mā ismuk(a) / ismuk(i),What is your name? (m / f),Egyptian: اسمك إيه؟,ما اسمك من فضلك؟,"What is your name, please?",v08_ma_ismuk.mp3
+9,اسمي ...,اسْمي ...,ismī ...,My name is ...,اسمي + name,اسمي سارة.,My name is Sara.,v09_ismi.mp3
+10,تشرفنا,تَشَرَّفْنا,tasharrafnā,Nice to meet you (lit. we are honoured),Reply: تشرفنا / الشرف لي,تشرفنا يا توم!,"Nice to meet you, Tom!",v10_tasharrafna.mp3
+11,شكرًا / عفوًا,شُكْرًا / عَفْوًا,shukran / ʿafwan,Thank you / You're welcome,Also: شكرًا جزيلًا = thank you very much,شكرًا جزيلًا. — عفوًا.,Thank you very much. — You're welcome.,v11_shukran_afwan.mp3
+12,مع السلامة,مَعَ السَّلامَة,maʿa s-salāma,Goodbye,Reply: إلى اللقاء — ilā l-liqāʾ; Egyptian: باي / سلام,مع السلامة يا سارة. — إلى اللقاء!,"Goodbye, Sara. — See you!",v12_maa_assalama.mp3

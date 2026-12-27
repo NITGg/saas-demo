@@ -50,7 +50,7 @@ final class search_help extends tool {
      * {@inheritDoc}
      */
     public function modes(): array {
-        return ['sales', 'student', 'teacher'];
+        return ['sales', 'student', 'teacher', 'tutor'];
     }
 
     /**

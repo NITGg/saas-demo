@@ -47,7 +47,7 @@ abstract class tool {
     /**
      * Modes it is offered in.
      *
-     * @return string[] subset of sales | student | teacher
+     * @return string[] subset of sales | student | teacher | tutor
      */
     abstract public function modes(): array;
 

@@ -16,6 +16,7 @@
 
 namespace local_nit_assistant\runtime;
 
+use local_nit_assistant\chat\bodies;
 use local_nit_assistant\config;
 use local_nit_assistant\knowledge\prompt;
 use local_nit_assistant\llm\client;
@@ -25,6 +26,7 @@ use local_nit_assistant\llm\usage;
 use local_nit_assistant\security\redaction;
 use local_nit_assistant\tools\context;
 use local_nit_assistant\tools\registry;
+use local_nit_assistant\tutor\learner;
 
 /**
  * One turn: the user's message (already stored), every model and tool call it
@@ -82,19 +84,24 @@ final class turn {
      * @param callable $emit function(string $event, array $data): void
      * @param string|null $page the page the user is on
      * @param int|null $now
+     * @param int $courseid tutor mode: the course, from access::tutor_course()
      * @return string replied | handoff | discarded | error
      */
-    public function run(int $convid, callable $emit, ?string $page = null, ?int $now = null): string {
+    public function run(int $convid, callable $emit, ?string $page = null, ?int $now = null, int $courseid = 0): string {
         global $DB, $SITE;
         $now ??= time();
         $started = microtime(true);
         $conv = $DB->get_record('local_nit_asst_conv', ['id' => $convid], '*', MUST_EXIST);
         $startversion = (int) $conv->stateversion;
         $turnid = \core\uuid::generate();
-        $ctx = new context((int) $conv->id, $turnid, $conv->mode, $conv->channel, $conv->lang, (int) $conv->userid, $now);
+        $ctx = new context((int) $conv->id, $turnid, $conv->mode, $conv->channel, $conv->lang, (int) $conv->userid, $now, $courseid);
+        $kept = bodies::kept($conv);
 
         $system = prompt::system($conv->mode, format_string($SITE->fullname));
         $volatile = prompt::volatile($now, $conv->lang, $conv->userid > 0, $page, $conv->channel);
+        if ($courseid) {
+            $volatile .= "\n" . prompt::learner(learner::profile((int) $conv->userid, $courseid, $conv->lang));
+        }
         $defs = $this->tools->definitions($conv->mode, $conv->channel);
         $messages = self::history($convid);
 
@@ -146,7 +153,7 @@ final class turn {
                     $reservation,
                     $res ? profiles::cost($res->model, $res->usage) : 0.0,
                     $res?->usage,
-                    $res ? ['kind' => 'chat', 'model' => $res->model, 'convid' => $convid, 'userid' => (int) $conv->userid] : null
+                    $res ? ['kind' => $conv->mode === 'tutor' ? 'tutor' : 'chat', 'model' => $res->model, 'convid' => $convid, 'userid' => (int) $conv->userid] : null
                 );
             }
             if ($error) {
@@ -186,7 +193,7 @@ final class turn {
                 $DB->insert_record('local_nit_asst_msg', (object) [
                     'convid' => $convid, 'role' => 'tool', 'toolname' => substr($call['name'], 0, 100),
                     'tooluseid' => substr($call['id'], 0, 100), 'turnid' => $turnid, 'status' => 'sent', 'timecreated' => time(),
-                    'content' => json_encode(['input' => redaction::value($call['input']), 'ok' => !empty($r['ok']),
+                    'content' => json_encode(['input' => $kept ? redaction::value($call['input']) : [], 'ok' => !empty($r['ok']),
                         'code' => $r['code'] ?? null]),
                 ]);
                 if ($ctx->handoff) {
@@ -233,11 +240,15 @@ final class turn {
         if ($ctx->handoff && $text === '') {
             $text = $ctx->handoff['message'];
         }
+        $text = $text !== '' ? $text : '…';
         $msgid = $DB->insert_record('local_nit_asst_msg', (object) [
-            'convid' => $convid, 'role' => 'assistant', 'content' => $text !== '' ? $text : '…', 'status' => 'sent',
+            'convid' => $convid, 'role' => 'assistant', 'content' => $kept ? $text : '', 'status' => 'sent',
             'turnid' => $turnid, 'model' => $lastmodel, 'tokensin' => $usage->total_input(), 'tokensout' => $usage->output,
             'latencyms' => (int) round((microtime(true) - $started) * 1000), 'timecreated' => time(),
         ]);
+        if (!$kept) {
+            bodies::remember($convid, (int) $msgid, $text);
+        }
         $DB->update_record('local_nit_asst_conv', (object) (['id' => $convid, 'messagecount' => (int) $conv->messagecount + 1,
             'lastmessageat' => time(), 'timemodified' => time()] + $tokens));
 
@@ -283,7 +294,7 @@ final class turn {
             config::HISTORY
         );
         $msgs = [];
-        foreach (array_reverse($rows) as $r) {
+        foreach (array_reverse(bodies::fill($convid, $rows)) as $r) {
             $msgs[] = $r->role === 'visitor'
                 ? ['role' => 'user', 'text' => $r->content]
                 : ['role' => 'assistant', 'text' => $r->role === 'staff' ? '[Team member]: ' . $r->content : $r->content];

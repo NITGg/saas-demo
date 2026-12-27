@@ -1,0 +1,13 @@
+order,arabic,arabic_vowelled,transliteration,english,reply_or_note,example_ar,example_en,audio_file
+1,من أين أنتَ؟ / أنتِ؟,مِنْ أَيْنَ أَنْتَ / أَنْتِ؟,min ayna anta / anti,Where are you from? (m / f),Egyptian: إنت منين؟ inta minēn?,من أين أنتَ يا توم؟,"Where are you from, Tom?",v01_min_ayna_anta.mp3
+2,أنا من ...,أَنا مِنْ ...,anā min ...,I am from ...,أنا من مصر / من لندن,أنا من بريطانيا، من لندن.,"I am from Britain, from London.",v02_ana_min.mp3
+3,بلد / مدينة,بَلَد / مَدينَة,balad / madīna,country / city,,مصر بلد كبير، والقاهرة مدينة كبيرة.,"Egypt is a big country, and Cairo is a big city.",v03_balad_madina.mp3
+4,مصري / مصرية,مِصْرِيّ / مِصْرِيَّة,miṣrī / miṣriyya,Egyptian (m / f),nisba: بلد + ـيّ / ـيّة,سارة مصرية.,Sara is Egyptian.,v04_misri_misriyya.mp3
+5,بريطاني / بريطانية · إسباني / إسبانية,بَريطانِيّ / بَريطانِيَّة · إِسْبانِيّ / إِسْبانِيَّة,brīṭānī / brīṭāniyya · isbānī / isbāniyya,British · Spanish (m / f),,توم بريطاني وماريا إسبانية.,Tom is British and Maria is Spanish.,v05_nationalities.mp3
+6,طالب / طالبة,طالِب / طالِبَة,ṭālib / ṭāliba,student (m / f),,أنا طالب في الجامعة.,I am a student at the university.,v06_talib_taliba.mp3
+7,مدرّس / مدرّسة · مهندس / مهندسة · طبيب / طبيبة,مُدَرِّس / مُدَرِّسَة · مُهَنْدِس / مُهَنْدِسَة · طَبيب / طَبيبَة,mudarris(a) · muhandis(a) · ṭabīb(a),teacher · engineer · doctor (m / f),ة = feminine,ماريا مهندسة وسارة مدرّسة.,Maria is an engineer and Sara is a teacher.,v07_professions.mp3
+8,ماذا تعمل؟ / تعملين؟,ماذا تَعْمَل / تَعْمَلين؟,mādhā taʿmal / taʿmalīn,What do you do? (m / f),Egyptian: بتشتغل إيه؟ bitishtaghal ēh?,ماذا تعملين يا ماريا؟,"What do you do, Maria?",v08_madha_taamal.mp3
+9,أعمل في ...,أَعْمَلُ في ...,aʿmal fī ...,I work in/at ...,,أعمل في مكتبة.,I work in a library.,v09_aamal_fi.mp3
+10,أين تسكن؟ / أسكن في ...,أَيْنَ تَسْكُن؟ / أَسْكُنُ في ...,ayna taskun? / askun fī ...,Where do you live? / I live in ...,Egyptian: ساكن فين؟ sākin fēn?,أسكن في القاهرة، في المعادي.,"I live in Cairo, in Maadi.",v10_askun_fi.mp3
+11,أتكلّم العربية قليلًا,أَتَكَلَّمُ العَرَبِيَّةَ قَليلًا,atakallamu l-ʿarabiyya qalīlan,I speak a little Arabic,Egyptian: باتكلم عربي شوية,أتكلّم العربية قليلًا والإنجليزية جيدًا.,I speak a little Arabic and English well.,v11_atakallam.mp3
+12,هذا / هذه,هذا / هذِهِ,hādhā / hādhihi,this (m / f) — to introduce someone,هذا صديقي / هذه صديقتي,هذه ماريا، وهذا توم.,"This is Maria, and this is Tom.",v12_hadha_hadhihi.mp3

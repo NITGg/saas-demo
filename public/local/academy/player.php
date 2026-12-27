@@ -87,6 +87,11 @@ $stage = '<div class="nit-player__frame">'
         if (d.body.classList.contains('modal-open') || d.querySelector('.modal.show')) {
             return true;
         }
+        // Poodll ReadAloud while recording: sized to the window (90vh), which in a frame that
+        // follows its content only ever grew. Over the window, its stop button stays in view.
+        if (d.querySelector('.mod_readaloud_fillscreen_container')) {
+            return true;
+        }
         return Array.prototype.some.call(d.querySelectorAll('.moodle-dialogue.yui3-widget-modal'), function (n) {
             return !n.classList.contains('yui3-widget-hidden') && n.offsetParent !== null;
         });

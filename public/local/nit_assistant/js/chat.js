@@ -44,6 +44,7 @@
         root.dir = cfg.rtl ? 'rtl' : 'ltr';
         document.body.appendChild(root);
         var S = cfg.strings || {};
+        var course = cfg.course || 0; // Set inside a course: the chat there is the Arabic tutor's.
 
         var state = {open: false, loaded: false, busy: false, status: null, lastId: 0, seen: {}, timer: null, unread: false};
 
@@ -271,7 +272,7 @@
          */
         function poll() {
             var url = cfg.api + '?action=history&sesskey=' + encodeURIComponent(M.cfg.sesskey)
-                + '&key=' + key + '&after=' + state.lastId;
+                + '&course=' + course + '&key=' + key + '&after=' + state.lastId;
             return fetch(url, {credentials: 'same-origin'}).then(function(r) {
                 return r.json();
             }).then(function(data) {
@@ -361,6 +362,7 @@
             var body = new FormData();
             body.append('sesskey', M.cfg.sesskey);
             body.append('message', text);
+            body.append('course', course);
             body.append('key', key);
             body.append('page', window.location.pathname + window.location.search);
 
@@ -466,6 +468,7 @@
             var body = new FormData();
             body.append('sesskey', M.cfg.sesskey);
             body.append('action', 'reset');
+            body.append('course', course);
             body.append('key', key);
             fetch(cfg.api, {method: 'POST', body: body, credentials: 'same-origin'}).finally(function() {
                 log.innerHTML = '';
@@ -499,7 +502,8 @@
 
         // A conversation the team has keeps polling (slowly) even before the panel opens,
         // so a reply shows as a dot on the button.
-        fetch(cfg.api + '?action=history&sesskey=' + encodeURIComponent(M.cfg.sesskey) + '&key=' + key + '&after='
+        fetch(cfg.api + '?action=history&sesskey=' + encodeURIComponent(M.cfg.sesskey) + '&course=' + course
+            + '&key=' + key + '&after='
             + Number.MAX_SAFE_INTEGER, {credentials: 'same-origin'}).then(function(r) {
             return r.json();
         }).then(function(data) {

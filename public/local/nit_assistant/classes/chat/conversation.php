@@ -46,9 +46,16 @@ final class conversation {
      * @param string|null $visitorkey the browser key (visitors)
      * @param string $channel
      * @param int|null $now
+     * @param bool $tutor the tutor chat (inside courses) — separate from the user's support chat
      * @return \stdClass|null
      */
-    public static function find(int $userid, ?string $visitorkey, string $channel = 'web', ?int $now = null): ?\stdClass {
+    public static function find(
+        int $userid,
+        ?string $visitorkey,
+        string $channel = 'web',
+        ?int $now = null,
+        bool $tutor = false
+    ): ?\stdClass {
         global $DB;
         $now ??= time();
         if ($userid > 0) {
@@ -63,7 +70,7 @@ final class conversation {
         }
         $rows = $DB->get_records_select(
             self::TABLE,
-            "{$where} AND status <> :closed",
+            "{$where} AND status <> :closed AND mode " . ($tutor ? '=' : '<>') . " 'tutor'",
             $params + ['closed' => state::CLOSED],
             'id DESC',
             '*',
@@ -91,8 +98,9 @@ final class conversation {
         global $DB;
         $now ??= time();
         $channel = $meta['channel'] ?? 'web';
-        $conv = self::find($userid, $visitorkey, $channel, $now);
-        if (!$conv && $userid > 0 && self::valid_key($visitorkey)) {
+        $tutor = ($meta['mode'] ?? '') === 'tutor';
+        $conv = self::find($userid, $visitorkey, $channel, $now, $tutor);
+        if (!$conv && !$tutor && $userid > 0 && self::valid_key($visitorkey)) {
             $conv = self::find(0, $visitorkey, $channel, $now);
             if ($conv) {
                 $DB->update_record(self::TABLE, (object) ['id' => $conv->id, 'userid' => $userid, 'sessionkey' => null]);
@@ -126,10 +134,14 @@ final class conversation {
      * @param int $userid
      * @param string|null $visitorkey
      * @param string $channel
+     * @param bool $tutor
      * @return bool
      */
-    public static function close(int $userid, ?string $visitorkey, string $channel = 'web'): bool {
-        $conv = self::find($userid, $visitorkey, $channel);
+    public static function close(int $userid, ?string $visitorkey, string $channel = 'web', bool $tutor = false): bool {
+        $conv = self::find($userid, $visitorkey, $channel, null, $tutor);
+        if ($conv && $tutor) {
+            bodies::forget((int) $conv->id);
+        }
         return $conv ? state::transition((int) $conv->id, [state::OPEN, state::WAITING, state::HUMAN], state::CLOSED) : false;
     }
 
@@ -146,9 +158,13 @@ final class conversation {
     public static function add_message(\stdClass $conv, string $role, string $text, array $extra = [], ?int $now = null): int {
         global $DB;
         $now ??= time();
+        $kept = $role === 'staff' || bodies::kept($conv);
         $id = $DB->insert_record('local_nit_asst_msg', (object) ($extra + [
-            'convid' => $conv->id, 'role' => $role, 'content' => $text, 'status' => 'sent', 'timecreated' => $now,
+            'convid' => $conv->id, 'role' => $role, 'content' => $kept ? $text : '', 'status' => 'sent', 'timecreated' => $now,
         ]));
+        if (!$kept) {
+            bodies::remember((int) $conv->id, (int) $id, $text);
+        }
         $DB->execute(
             'UPDATE {' . self::TABLE . '} SET messagecount = messagecount + 1, lastmessageat = ?, timemodified = ? WHERE id = ?',
             [$now, $now, $conv->id]
@@ -174,7 +190,7 @@ final class conversation {
         );
         return array_values(array_map(static fn($r): array => [
             'id' => (int) $r->id, 'role' => $r->role, 'text' => $r->content, 'time' => (int) $r->timecreated,
-        ], $rows));
+        ], bodies::fill($convid, $rows)));
     }
 
     /**

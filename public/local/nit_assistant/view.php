@@ -131,7 +131,11 @@ foreach ($messages as $m) {
         ? ' ' . html_writer::span(get_string('notdelivered', 'local_nit_assistant'), 'badge bg-danger') : '';
     echo html_writer::div(
         html_writer::div($label . ' · ' . $time . $failed, 'small text-muted mb-1')
-            . html_writer::div(format_text($m->content, FORMAT_PLAIN, ['context' => $context]), '', ['dir' => 'auto']),
+            . html_writer::div(format_text(
+                $m->content !== '' ? $m->content : get_string('msg_notkept', 'local_nit_assistant'),
+                FORMAT_PLAIN,
+                ['context' => $context]
+            ), '', ['dir' => 'auto']),
         'p-2 mb-2 rounded ' . $class
     );
 }

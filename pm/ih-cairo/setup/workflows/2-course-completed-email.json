@@ -1,0 +1,36 @@
+{
+  "name": "Congratulations email on course completion",
+  "description": "{\"text\":\"<p>Emails the learner when they complete a course.</p>\",\"format\":\"1\"}",
+  "event": "\\core\\event\\course_completed",
+  "steps": {
+    "1": {
+      "id": "1",
+      "name": "Course lookup",
+      "description": "Course lookup",
+      "type": "lookups",
+      "stepclass": "\\tool_trigger\\steps\\lookups\\course_lookup_step",
+      "data": "{\"courseidfield\":\"courseid\",\"outputprefix\":\"course_\",\"stepdesc\":\"Course lookup\",\"typedesc\":\"Lookup\"}",
+      "steporder": "0"
+    },
+    "2": {
+      "id": "2",
+      "name": "User lookup",
+      "description": "User lookup",
+      "type": "lookups",
+      "stepclass": "\\tool_trigger\\steps\\lookups\\user_lookup_step",
+      "data": "{\"useridfield\":\"relateduserid\",\"nodeleted\":\"1\",\"outputprefix\":\"user_\",\"stepdesc\":\"User lookup\",\"typedesc\":\"Lookup\"}",
+      "steporder": "1"
+    },
+    "3": {
+      "id": "3",
+      "name": "Congratulations email",
+      "description": "Congratulations email",
+      "type": "actions",
+      "stepclass": "\\tool_trigger\\steps\\actions\\email_action_step",
+      "data": "{\"emailto\":\"{user_email}\",\"emailsubject\":\"مبروك! أتممت الدورة · Course completed\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>مبروك {user_firstname}!</p><p>أتممت الدورة <b>{course_shortname}</b>. يمكنك تنزيل شهادتك من صفحة الدورة.</p></div><hr><div dir=\\\"ltr\\\" style=\\\"text-align:left\\\"><p>Congratulations {user_firstname}!</p><p>You have completed <b>{course_shortname}</b>. You can download your certificate from the course page.</p></div>\",\"emailcontent_editor[format]\":\"1\"}",
+      "steporder": "2"
+    }
+  },
+  "moodleversion": "2026042001",
+  "pluginversion": "2024111903"
+}

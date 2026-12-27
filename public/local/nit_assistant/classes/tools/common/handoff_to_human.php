@@ -53,7 +53,7 @@ final class handoff_to_human extends tool {
      * {@inheritDoc}
      */
     public function modes(): array {
-        return ['sales', 'student', 'teacher'];
+        return ['sales', 'student', 'teacher', 'tutor'];
     }
 
     /**

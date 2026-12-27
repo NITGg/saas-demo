@@ -43,6 +43,7 @@ class cleanup extends \core\task\scheduled_task {
         global $DB;
         $rates = rate_limit::cleanup();
         $DB->delete_records_select('local_nit_asst_idem', 'timecreated < ?', [time() - self::IDEM_TTL]);
+        \local_nit_assistant\chat\bodies::cleanup(time());
         mtrace("local_nit_assistant: removed {$rates} rate-limit windows");
     }
 }

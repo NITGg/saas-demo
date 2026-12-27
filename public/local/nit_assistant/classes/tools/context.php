@@ -39,11 +39,12 @@ final class context {
      *
      * @param int $convid
      * @param string $turnid
-     * @param string $mode sales | student | teacher
+     * @param string $mode sales | student | teacher | tutor
      * @param string $channel web | app | whatsapp
      * @param string $lang ar | en
      * @param int $userid 0 for a visitor
      * @param int $now unix time of the turn
+     * @param int $courseid the course the learner is in (tutor mode, checked by the server), else 0
      */
     public function __construct(
         /** @var int */
@@ -60,6 +61,8 @@ final class context {
         public readonly int $userid,
         /** @var int */
         public readonly int $now,
+        /** @var int */
+        public readonly int $courseid = 0,
     ) {
     }
 }

@@ -49,13 +49,14 @@ final class launcher {
     public static function before_footer(\core\hook\output\before_footer_html_generation $hook): void {
         global $PAGE;
         try {
-            if (!self::should_show($PAGE->pagelayout)) {
+            $courseid = (int) $PAGE->course->id;
+            if (!self::should_show($PAGE->pagelayout, $courseid)) {
                 return;
             }
             // The settings go in Moodle's page JS data, not an element in the page: some layouts (the
             // theme's home page) replace the main region after load and would take the element with it.
             // chat.js builds the widget on <body>.
-            $PAGE->requires->data_for_js('nitAssistantConfig', self::data());
+            $PAGE->requires->data_for_js('nitAssistantConfig', self::data($courseid));
             $PAGE->requires->js(new \moodle_url('/local/nit_assistant/js/chat.js'));
         } catch (\Throwable $e) {
             debugging('local_nit_assistant: launcher failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
@@ -66,9 +67,10 @@ final class launcher {
      * Should this page show the chat?
      *
      * @param string $layout
+     * @param int $courseid the page's course
      * @return bool
      */
-    public static function should_show(string $layout): bool {
+    public static function should_show(string $layout, int $courseid = SITEID): bool {
         global $CFG, $SESSION;
         if (during_initial_install() || !empty($CFG->upgraderunning) || in_array($layout, self::SKIP_LAYOUTS, true)) {
             return false;
@@ -76,24 +78,38 @@ final class launcher {
         if (\core_useragent::is_moodle_app() || !empty($SESSION->theme_nit_appembed)) {
             return false;
         }
-        return access::userid() !== null && config::usable();
+        $userid = access::userid();
+        if ($userid === null || !config::usable()) {
+            return false;
+        }
+        // Inside a course the chat is the Arabic tutor, so with the tutor off there is none.
+        return config::tutor() || !access::can_study($userid, $courseid);
     }
 
     /**
      * What chat.js needs to build the widget (endpoints, greeting, strings, direction).
      *
+     * @param int $courseid the page's course
      * @return array
      */
-    public static function data(): array {
+    public static function data(int $courseid = SITEID): array {
         $lang = conversation::lang(current_language());
+        $course = access::tutor_course((int) access::userid(), $courseid);
         $strings = [];
         foreach (self::STRINGS as $id) {
             $strings[$id] = get_string($id, 'local_nit_assistant');
         }
+        $greeting = config::greeting($lang);
+        if ($course) {
+            $strings['chat_title'] = get_string('tutor_title', 'local_nit_assistant');
+            $strings['chat_ai_note'] = config::tutor_disclaimer($lang);
+            $greeting = get_string('tutor_greeting', 'local_nit_assistant');
+        }
         return [
+            'course' => $course,
             'chat' => (new \moodle_url('/local/nit_assistant/chat.php'))->out(false),
             'api' => (new \moodle_url('/local/nit_assistant/api.php'))->out(false),
-            'greeting' => config::greeting($lang),
+            'greeting' => $greeting,
             'maxlength' => service::MAXLEN,
             'signedin' => isloggedin() && !isguestuser(),
             'rtl' => right_to_left(),

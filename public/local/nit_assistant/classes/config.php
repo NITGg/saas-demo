@@ -115,6 +115,37 @@ final class config {
     }
 
     /**
+     * Is the Arabic tutor on inside courses?
+     *
+     * @return bool
+     */
+    public static function tutor(): bool {
+        $value = get_config('local_nit_assistant', 'tutor_enabled');
+        return $value === false || (bool) $value;
+    }
+
+    /**
+     * Is the text of tutor chats stored (off by default: only times, tokens and tool names)?
+     *
+     * @return bool
+     */
+    public static function tutor_logs_bodies(): bool {
+        return (bool) get_config('local_nit_assistant', 'tutor_logbodies');
+    }
+
+    /**
+     * The "learning aid, not an assessment" sentence, in a language.
+     *
+     * @param string $lang ar | en
+     * @return string
+     */
+    public static function tutor_disclaimer(string $lang): string {
+        $text = \local_nit_assistant\tools\sales\helper::ml((string) get_config('local_nit_assistant', 'tutor_disclaimer'), $lang);
+        return $text !== '' ? $text
+            : get_string_manager()->get_string('tutor_disclaimer_default', 'local_nit_assistant', null, $lang);
+    }
+
+    /**
      * Messages one sender may send per hour (four times this per day).
      *
      * @return int

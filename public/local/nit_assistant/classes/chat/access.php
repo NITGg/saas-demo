@@ -78,6 +78,40 @@ final class access {
     }
 
     /**
+     * The course to tutor the user in: the course their page belongs to, checked here because the
+     * browser sent it. 0 = no tutor (site page, visitor, no access to the course, or switched off).
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return int
+     */
+    public static function tutor_course(int $userid, int $courseid): int {
+        return \local_nit_assistant\config::tutor() && self::can_study($userid, $courseid) ? $courseid : 0;
+    }
+
+    /**
+     * May this signed-in user see the content of the course?
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return bool
+     */
+    public static function can_study(int $userid, int $courseid): bool {
+        global $DB;
+        if ($userid <= 0 || isguestuser($userid) || $courseid <= SITEID) {
+            return false;
+        }
+        $course = $DB->get_record('course', ['id' => $courseid]);
+        if (!$course) {
+            return false;
+        }
+        $context = \context_course::instance($courseid);
+        return is_enrolled($context, $userid, '', true)
+            ? ($course->visible || has_capability('moodle/course:viewhiddencourses', $context, $userid))
+            : is_viewing($context, $userid);
+    }
+
+    /**
      * Does the user teach here (a teacher role in any course, or teacher earnings / wallet)?
      *
      * @param int $userid

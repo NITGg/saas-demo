@@ -98,6 +98,20 @@ if ($usage['models']) {
     echo html_writer::table($table);
 }
 
+if ($usage['kinds']) {
+    $table = new html_table();
+    $table->head = [get_string('col_kind', 'local_nit_assistant'), get_string('col_calls', 'local_nit_assistant'),
+        get_string('col_tokensin', 'local_nit_assistant'), get_string('col_tokensout', 'local_nit_assistant'),
+        get_string('col_cost', 'local_nit_assistant')];
+    foreach ($usage['kinds'] as $k) {
+        $name = get_string_manager()->string_exists('kind_' . $k->kind, 'local_nit_assistant')
+            ? get_string('kind_' . $k->kind, 'local_nit_assistant') : s($k->kind);
+        $table->data[] = [$name, (int) $k->calls, number_format((int) $k->tokensin), number_format((int) $k->tokensout),
+            '$' . number_format((float) $k->cost, 4)];
+    }
+    echo html_writer::table($table);
+}
+
 if ($usage['days']) {
     $table = new html_table();
     $table->head = [get_string('col_day', 'local_nit_assistant'), get_string('col_cost', 'local_nit_assistant'),

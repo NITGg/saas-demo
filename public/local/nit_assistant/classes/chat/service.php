@@ -72,9 +72,17 @@ final class service {
      * @param callable $emit function(string $event, array $data): void
      * @param string|null $page the page the user is on
      * @param int|null $now
+     * @param int $courseid tutor mode: the course, from access::tutor_course()
      * @return string replied | handoff | discarded | queued | invalid | full | busy | unavailable | error
      */
-    public function send(\stdClass $conv, string $text, callable $emit, ?string $page = null, ?int $now = null): string {
+    public function send(
+        \stdClass $conv,
+        string $text,
+        callable $emit,
+        ?string $page = null,
+        ?int $now = null,
+        int $courseid = 0
+    ): string {
         global $DB;
         $now ??= time();
         $text = trim(clean_param($text, PARAM_TEXT));
@@ -111,7 +119,7 @@ final class service {
         try {
             $id = conversation::add_message($conv, 'visitor', $text, [], $now);
             $emit('stored', ['id' => $id]);
-            return ($this->turnfactory)()->run((int) $conv->id, $emit, $page, $now);
+            return ($this->turnfactory)()->run((int) $conv->id, $emit, $page, $now, $courseid);
         } finally {
             state::end_turn((int) $conv->id);
         }

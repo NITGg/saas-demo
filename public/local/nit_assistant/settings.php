@@ -177,6 +177,33 @@ if ($hassiteconfig || has_capability('local/nit_assistant:manage', context_syste
     ));
 
     $settings->add(new admin_setting_heading(
+        'local_nit_assistant/tutorheading',
+        get_string('tutorheading', 'local_nit_assistant'),
+        get_string('tutorheading_desc', 'local_nit_assistant')
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'local_nit_assistant/tutor_enabled',
+        get_string('tutor_enabled', 'local_nit_assistant'),
+        get_string('tutor_enabled_desc', 'local_nit_assistant'),
+        1
+    ));
+    $settings->add(new admin_setting_configtextarea(
+        'local_nit_assistant/tutor_disclaimer',
+        get_string('tutor_disclaimer', 'local_nit_assistant'),
+        get_string('tutor_disclaimer_desc', 'local_nit_assistant'),
+        '',
+        PARAM_TEXT,
+        60,
+        3
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'local_nit_assistant/tutor_logbodies',
+        get_string('tutor_logbodies', 'local_nit_assistant'),
+        get_string('tutor_logbodies_desc', 'local_nit_assistant'),
+        0
+    ));
+
+    $settings->add(new admin_setting_heading(
         'local_nit_assistant/followupsheading',
         get_string('followups', 'local_nit_assistant'),
         get_string('followupsheading_desc', 'local_nit_assistant')

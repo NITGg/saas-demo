@@ -18,7 +18,8 @@
  * Send a chat message; the reply streams back as server-sent events
  * (event: stored | delta | action | handoff | queued | done | error).
  *
- * POST: sesskey, message, key (the browser's visitor key), page (local path).
+ * POST: sesskey, message, key (the browser's visitor key), page (local path), course (the page's course;
+ * the server decides whether the Arabic tutor answers there).
  *
  * @package    local_nit_assistant
  * @copyright  2026 NIT
@@ -75,7 +76,8 @@ if (!service::allow($sender)) {
     exit;
 }
 
-$mode = access::mode($userid);
+$courseid = access::tutor_course($userid, optional_param('course', 0, PARAM_INT));
+$mode = $courseid ? 'tutor' : access::mode($userid);
 $conv = access::sync_mode(conversation::find_or_create($userid, $key ?: null, [
     'channel' => 'web', 'lang' => current_language(), 'mode' => $mode, 'ip' => $ip, 'page' => $page,
 ]), $mode);
@@ -86,4 +88,4 @@ $conv = access::sync_mode(conversation::find_or_create($userid, $key ?: null, [
 ignore_user_abort(true);
 core_php_time_limit::raise(300);
 
-(new service())->send($conv, $message, $emit, $page ?: null);
+(new service())->send($conv, $message, $emit, $page ?: null, null, $courseid);

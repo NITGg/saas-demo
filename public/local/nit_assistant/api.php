@@ -21,7 +21,7 @@
  * get_config, send_message, get_messages, new_conversation — see \local_nit_assistant\chat\app_api
  * and docs/apis/ai-assistant-mobile-api.md.
  *
- * Website widget (`action=…`, sesskey on every call):
+ * Website widget (`action=…`, sesskey on every call; course = the page's course, for the tutor chat):
  * - action=history&key=&after= : the caller's messages after an id, and the conversation status
  * - action=reset&key=          : close the conversation (POST) so the next message starts a new one
  *
@@ -60,13 +60,14 @@ if ($userid === null) {
 }
 $action = required_param('action', PARAM_ALPHA);
 $key = optional_param('key', '', PARAM_ALPHANUM) ?: null;
+$tutor = access::tutor_course($userid, optional_param('course', 0, PARAM_INT)) > 0;
 
 \core\session\manager::write_close();
 header('Content-Type: application/json; charset=utf-8');
 
 if ($action === 'history') {
     $after = optional_param('after', 0, PARAM_INT);
-    $conv = conversation::find($userid, $key);
+    $conv = conversation::find($userid, $key, 'web', null, $tutor);
     echo json_encode([
         'status' => $conv ? $conv->status : null,
         'messages' => $conv ? conversation::messages((int) $conv->id, $after) : [],
@@ -75,7 +76,7 @@ if ($action === 'history') {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         throw new moodle_exception('invalidrequest');
     }
-    echo json_encode(['closed' => conversation::close($userid, $key)]);
+    echo json_encode(['closed' => conversation::close($userid, $key, 'web', $tutor)]);
 } else {
     throw new moodle_exception('invalidparameter', 'debug');
 }

@@ -63,6 +63,8 @@ final class registry {
             new teacher\my_classes(),
             new teacher\my_earnings(),
             new teacher\my_availability(),
+            new tutor\learner_profile(),
+            new tutor\lesson_vocab(),
             new common\link_whatsapp_account(),
             new common\handoff_to_human(),
         ];
@@ -176,6 +178,9 @@ final class registry {
      */
     private function audit(context $ctx, string $name, ?array $input, array $result, int $latencyms): void {
         global $DB;
+        if ($ctx->mode === 'tutor' && !\local_nit_assistant\config::tutor_logs_bodies()) {
+            $input = null; // What a learner asked about is part of the chat's text.
+        }
         $DB->insert_record('local_nit_asst_audit', (object) [
             'convid' => $ctx->convid, 'turnid' => $ctx->turnid, 'userid' => $ctx->userid, 'mode' => $ctx->mode,
             'tool' => substr($name, 0, 100), 'args' => json_encode(redaction::value($input ?? [])),

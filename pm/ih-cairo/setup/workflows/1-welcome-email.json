@@ -1,0 +1,36 @@
+{
+  "name": "Welcome email on enrolment",
+  "description": "{\"text\":\"<p>Emails the learner when they are enrolled in a course.</p>\",\"format\":\"1\"}",
+  "event": "\\core\\event\\user_enrolment_created",
+  "steps": {
+    "1": {
+      "id": "1",
+      "name": "Course lookup",
+      "description": "Course lookup",
+      "type": "lookups",
+      "stepclass": "\\tool_trigger\\steps\\lookups\\course_lookup_step",
+      "data": "{\"courseidfield\":\"courseid\",\"outputprefix\":\"course_\",\"stepdesc\":\"Course lookup\",\"typedesc\":\"Lookup\"}",
+      "steporder": "0"
+    },
+    "2": {
+      "id": "2",
+      "name": "User lookup",
+      "description": "User lookup",
+      "type": "lookups",
+      "stepclass": "\\tool_trigger\\steps\\lookups\\user_lookup_step",
+      "data": "{\"useridfield\":\"relateduserid\",\"nodeleted\":\"1\",\"outputprefix\":\"user_\",\"stepdesc\":\"User lookup\",\"typedesc\":\"Lookup\"}",
+      "steporder": "1"
+    },
+    "3": {
+      "id": "3",
+      "name": "Welcome email",
+      "description": "Welcome email",
+      "type": "actions",
+      "stepclass": "\\tool_trigger\\steps\\actions\\email_action_step",
+      "data": "{\"emailto\":\"{user_email}\",\"emailsubject\":\"أهلًا بك في IH Cairo · Welcome\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>أهلًا {user_firstname}!</p><p>تم تسجيلك في الدورة <b>{course_shortname}</b>. ادخل إلى الموقع وابدأ الدرس الأول.</p></div><hr><div dir=\\\"ltr\\\" style=\\\"text-align:left\\\"><p>Hi {user_firstname},</p><p>You are now enrolled in <b>{course_shortname}</b>. Sign in and start lesson 1.</p></div>\",\"emailcontent_editor[format]\":\"1\"}",
+      "steporder": "2"
+    }
+  },
+  "moodleversion": "2026042001",
+  "pluginversion": "2024111903"
+}
