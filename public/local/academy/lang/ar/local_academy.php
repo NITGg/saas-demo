@@ -186,3 +186,19 @@ $string['photo_failed'] = 'تعذّر حفظ الصورة. اختر الصورة
 $string['photo_notallowed'] = 'لا يمكنك تغيير صورتك على هذا الموقع.';
 $string['photo_toobig'] = 'الصورة أكبر من المسموح (الحد {$a}).';
 $string['photo_notimage'] = 'اختر صورة بصيغة JPG أو PNG أو GIF أو WebP.';
+
+// تسجيل متعلم اللغة (النموذج القصير).
+$string['registrationform'] = 'نموذج تسجيل الطالب';
+$string['registrationform_desc'] = 'أكاديمية لغات: الاسم والبريد وكلمة السر واللغة الأم ومستوى العربية في صفحة التسجيل على الموقع. التسجيل من التطبيق يظل بحقول المدرسة.';
+$string['registrationform_school'] = 'مدرسة (الصف، الرقم القومي، ولي الأمر)';
+$string['registrationform_language'] = 'أكاديمية لغات (نموذج قصير)';
+$string['learner_title'] = 'أنشئ حسابك';
+$string['learner_subtitle'] = 'ابدأ تعلّم العربية خلال دقائق.';
+$string['learner_nativelanguage'] = 'لغتك الأم';
+$string['learner_level'] = 'مستواك في العربية';
+$string['learner_choose'] = 'اختر…';
+$string['learner_agree'] = 'أوافق على <a href="{$a}" target="_blank" rel="noopener">سياسة الخصوصية</a>';
+$string['learner_mustagree'] = 'يرجى الموافقة على سياسة الخصوصية للمتابعة.';
+$string['learner_submit'] = 'إنشاء الحساب';
+$string['learner_haveaccount'] = 'لديك حساب بالفعل؟';
+$string['learner_login'] = 'سجّل الدخول';

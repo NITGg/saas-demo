@@ -42,6 +42,13 @@ if ($hassiteconfig) {
         get_string('registration_heading', 'local_academy'), ''));
     $settings->add(new admin_setting_configcheckbox('local_academy/registration',
         get_string('registration_enabled', 'local_academy'), get_string('registration_enabled_desc', 'local_academy'), 1));
+    $formsetting = new admin_setting_configselect('local_academy/registrationform',
+        get_string('registrationform', 'local_academy'), get_string('registrationform_desc', 'local_academy'), 'school', [
+            'school' => get_string('registrationform_school', 'local_academy'),
+            'language' => get_string('registrationform_language', 'local_academy'),
+        ]);
+    $formsetting->set_updatedcallback([\local_academy\local\learner_registration::class, 'ensure_fields']);
+    $settings->add($formsetting);
 
     // File lessons (File / Folder activities): documents and images up to this size.
     $settings->add(new admin_setting_heading('local_academy/filelessonsheading',

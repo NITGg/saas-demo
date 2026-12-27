@@ -42,6 +42,12 @@ if (isloggedin() && !isguestuser()) {
     redirect($asteacher ? new moodle_url('/local/nit_tutors/apply.php') : new moodle_url('/'));
 }
 
+// A language academy (local_academy/registrationform) asks for a short set of fields instead.
+if (!$asteacher && \local_academy\local\learner_registration::active()) {
+    require(__DIR__ . '/register_learner.php');
+    die;
+}
+
 // The dropdown lists are the admin's: Years = the course categories; Study systems / Divisions from
 // Plugins → Local plugins → Study systems & divisions, the others from the
 // student profile fields (Users → User profile fields).

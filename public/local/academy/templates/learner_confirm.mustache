@@ -1,0 +1,13 @@
+{{!
+    @template local_academy/learner_confirm
+
+    "Check your email" after a learner signs up.
+
+    Example context (json):
+    {"message": "An email was sent to you.", "homeurl": "#"}
+}}
+<div class="text-center mt-4">
+    <h1 class="h3 fw-bold">{{#str}}emailconfirm{{/str}}</h1>
+    <div class="my-3">{{{message}}}</div>
+    <a class="btn btn-primary" href="{{homeurl}}">{{#str}}continue{{/str}}</a>
+</div>

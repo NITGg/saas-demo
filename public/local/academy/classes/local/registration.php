@@ -224,7 +224,6 @@ class registration {
      * @return array<string, string>
      */
     public static function validate(array $data, bool $agreed): array {
-        global $DB;
         $errors = [];
         foreach (self::FIELDS as $name) {
             if (($data[$name] ?? '') === '') {
@@ -278,30 +277,49 @@ class registration {
             }
         }
 
-        // Email: valid and not used by another account.
-        if (!isset($errors['email'])) {
-            if (!validate_email($data['email'])) {
-                $errors['email'] = get_string('err_invalidemail', 'local_academy');
-            } else if ($DB->record_exists_select('user', 'LOWER(email) = :email AND deleted = 0',
-                    ['email' => $data['email']])) {
-                $errors['email'] = get_string('reg_emailtaken', 'local_academy');
-            } else if (($emailerror = email_is_not_allowed($data['email']))) {
-                $errors['email'] = $emailerror;
-            }
+        if (!isset($errors['email']) && ($error = self::email_error($data['email'])) !== '') {
+            $errors['email'] = $error;
         }
-
-        if (!isset($errors['password'])) {
-            $policyerror = '';
-            if (!check_password_policy($data['password'], $policyerror)) {
-                // Moodle returns one <div> per broken rule: make it one plain-text line.
-                $policyerror = trim(strip_tags(preg_replace('~</div>\s*<div>~', ' ', (string) $policyerror)));
-                $errors['password'] = $policyerror ?: get_string('err_weakpassword', 'local_academy');
-            }
+        if (!isset($errors['password']) && ($error = self::password_error($data['password'])) !== '') {
+            $errors['password'] = $error;
         }
         if (!$agreed) {
             $errors['agree'] = get_string('reg_mustagree', 'local_academy');
         }
         return $errors;
+    }
+
+    /**
+     * What is wrong with a sign-up email: not valid, used by another account, or not allowed.
+     *
+     * @param string $email lower-case email
+     * @return string readable message, '' when it is fine
+     */
+    public static function email_error(string $email): string {
+        global $DB;
+        if (!validate_email($email)) {
+            return get_string('err_invalidemail', 'local_academy');
+        }
+        if ($DB->record_exists_select('user', 'LOWER(email) = :email AND deleted = 0', ['email' => $email])) {
+            return get_string('reg_emailtaken', 'local_academy');
+        }
+        return (string) (email_is_not_allowed($email) ?: '');
+    }
+
+    /**
+     * What is wrong with a password under the site's password policy.
+     *
+     * @param string $password
+     * @return string readable message, '' when it is fine
+     */
+    public static function password_error(string $password): string {
+        $error = '';
+        if (check_password_policy($password, $error)) {
+            return '';
+        }
+        // Moodle returns one <div> per broken rule: make it one plain-text line.
+        $error = trim(strip_tags(preg_replace('~</div>\s*<div>~', ' ', (string) $error)));
+        return $error ?: get_string('err_weakpassword', 'local_academy');
     }
 
     /**
@@ -315,10 +333,6 @@ class registration {
      * @throws \moodle_exception registrationdisabled when self-registration is off
      */
     public static function register(array $raw, bool $agreed): \stdClass {
-        global $CFG, $DB;
-        require_once($CFG->dirroot . '/user/lib.php');
-        require_once($CFG->dirroot . '/user/profile/lib.php');
-
         if (!self::enabled()) {
             throw new \moodle_exception('err_registrationdisabled', 'local_academy');
         }
@@ -327,6 +341,25 @@ class registration {
         if ($errors) {
             throw new invalid_registration($errors);
         }
+        $custom = [];
+        foreach (self::PROFILE_MAP as $formname => $shortname) {
+            $custom[$shortname] = $data[$formname];
+        }
+        return self::create_account($data, $custom);
+    }
+
+    /**
+     * Create the account from checked values and send Moodle's confirmation email when it is on.
+     *
+     * @param array $data firstname, lastname, email, password and (optional) phone
+     * @param array $custom profile field shortname => value
+     * @return \stdClass the new user record
+     */
+    public static function create_account(array $data, array $custom): \stdClass {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/user/lib.php');
+        require_once($CFG->dirroot . '/user/profile/lib.php');
+
         self::throttle();
 
         $confirm = self::confirmation_required();
@@ -341,16 +374,12 @@ class registration {
             'email'       => $data['email'],
             'firstname'   => $data['firstname'],
             'lastname'    => $data['lastname'],
-            'phone1'      => $data['phone'],
+            'phone1'      => $data['phone'] ?? '',
             'lang'        => current_language(),
             'calendartype' => $CFG->calendartype ?? 'gregorian',
         ];
         $user->id = user_create_user($user, true, true);
 
-        $custom = [];
-        foreach (self::PROFILE_MAP as $formname => $shortname) {
-            $custom[$shortname] = $data[$formname];
-        }
         profile_save_custom_fields($user->id, $custom);
 
         $created = $DB->get_record('user', ['id' => $user->id], '*', MUST_EXIST);

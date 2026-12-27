@@ -1,0 +1,90 @@
+{{!
+    @template local_academy/register_learner
+
+    Sign-up form of a language academy, shown inside the theme's log-in layout.
+
+    Example context (json):
+    {
+        "actionurl": "#", "loginurl": "#", "sesskey": "x", "formerror": "", "passwordpolicy": "",
+        "inputs": [{"name": "firstname", "type": "text", "label": "First name", "value": "", "error": "", "half": true, "autocomplete": "given-name"}],
+        "selects": [{"name": "level", "label": "Your Arabic level", "error": "", "options": [{"value": "A1", "label": "A1", "selected": false}]}],
+        "agreed": false, "agreelabel": "I agree", "agreeerror": ""
+    }
+}}
+<style>
+  /* The log-in card is right-to-left in every language; this form follows the page. */
+  html[dir="ltr"] .learner-reg{ direction:ltr; }
+  html[dir="rtl"] .learner-reg{ direction:rtl; }
+  @media (max-width:991px){ .nit-auth-inner:has(.learner-reg){ padding-top:28px; } }
+  .learner-reg h1{ font-size:24px; font-weight:700; line-height:1.5; text-align:center; margin:18px 0 0; color:inherit; }
+  .learner-reg > p{ text-align:center; margin:8px 0 22px; color:var(--a-muted, #565b82); }
+  .learner-reg-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .learner-reg-cell{ grid-column:1 / -1; text-align:start; min-width:0; }
+  .learner-reg-cell.half{ grid-column:auto; }
+  .learner-reg-cell label{ display:block; font-weight:700; font-size:15px; margin:0 0 6px; }
+  .nit-auth .learner-reg .form-control{ height:52px; font-size:16px!important; padding-inline:16px!important; direction:inherit; }
+  .nit-auth .learner-reg .form-control.is-invalid{ border-color:var(--nit-brand-error, #c0362c)!important; }
+  .learner-reg-err{ color:var(--nit-brand-error, #c0362c); font-size:14px; margin-top:5px; }
+  .learner-reg-err:empty{ display:none; }
+  .learner-reg-hint{ color:var(--a-muted, #565b82); font-size:14px; margin-top:5px; }
+  .learner-reg-agree{ display:flex; align-items:flex-start; gap:10px; }
+  .learner-reg-agree input{ width:20px; height:20px; margin-top:2px; flex:none; }
+  .nit-auth .learner-reg .learner-reg-agree label{ font-weight:400; margin:0; }
+  .learner-reg-agree a{ color:var(--nit-brand-primary); text-decoration:underline; }
+  .learner-reg .btn-primary{ width:100%; min-height:52px; border-radius:12px; font-weight:700; margin-top:22px;
+    background:var(--nit-brand-primary); border-color:var(--nit-brand-primary); color:var(--nit-brand-onprimary); }
+  @media (max-width:480px){ .learner-reg-cell.half{ grid-column:1 / -1; } }
+</style>
+<div class="learner-reg" id="learner-reg">
+    <h1>{{#str}}learner_title, local_academy{{/str}}</h1>
+    <p>{{#str}}learner_subtitle, local_academy{{/str}}</p>
+    {{#formerror}}<div class="alert alert-danger" role="alert">{{formerror}}</div>{{/formerror}}
+    <form method="post" action="{{actionurl}}" novalidate>
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <div class="learner-reg-grid">
+            {{#inputs}}
+            <div class="learner-reg-cell{{#half}} half{{/half}}">
+                <label for="lr_{{name}}">{{label}}</label>
+                <input class="form-control{{#error}} is-invalid{{/error}}" type="{{type}}" name="{{name}}" id="lr_{{name}}" value="{{value}}" autocomplete="{{autocomplete}}"{{#ltr}} dir="ltr"{{/ltr}} required aria-describedby="lr_{{name}}_err"{{#error}} aria-invalid="true"{{/error}}>
+                <div class="learner-reg-err" id="lr_{{name}}_err">{{error}}</div>
+            </div>
+            {{/inputs}}
+            {{#passwordpolicy}}<div class="learner-reg-cell learner-reg-hint" style="margin-top:-10px">{{passwordpolicy}}</div>{{/passwordpolicy}}
+            {{#selects}}
+            <div class="learner-reg-cell half">
+                <label for="lr_{{name}}">{{label}}</label>
+                <select class="form-control{{#error}} is-invalid{{/error}}" name="{{name}}" id="lr_{{name}}" required aria-describedby="lr_{{name}}_err"{{#error}} aria-invalid="true"{{/error}}>
+                    <option value="">{{#str}}learner_choose, local_academy{{/str}}</option>
+                    {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+                </select>
+                <div class="learner-reg-err" id="lr_{{name}}_err">{{error}}</div>
+            </div>
+            {{/selects}}
+            <div class="learner-reg-cell">
+                <div class="learner-reg-agree">
+                    <input type="checkbox" name="agree" value="1" id="lr_agree"{{#agreed}} checked{{/agreed}} required aria-describedby="lr_agree_err">
+                    <label for="lr_agree">{{{agreelabel}}}</label>
+                </div>
+                <div class="learner-reg-err" id="lr_agree_err">{{agreeerror}}</div>
+            </div>
+        </div>
+        <button class="btn btn-primary" type="submit">{{#str}}learner_submit, local_academy{{/str}}</button>
+    </form>
+    <div class="login-signup">{{#str}}learner_haveaccount, local_academy{{/str}} <a href="{{loginurl}}">{{#str}}learner_login, local_academy{{/str}}</a></div>
+</div>
+{{#js}}
+(function() {
+    // One click creates one account.
+    var form = document.querySelector('#learner-reg form');
+    form.addEventListener('submit', function() {
+        form.querySelector('[type="submit"]').disabled = true;
+    });
+    window.addEventListener('pageshow', function() {
+        form.querySelector('[type="submit"]').disabled = false;
+    });
+    var bad = form.querySelector('.is-invalid');
+    if (bad) {
+        bad.focus();
+    }
+})();
+{{/js}}

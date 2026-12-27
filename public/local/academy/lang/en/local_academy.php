@@ -179,3 +179,19 @@ $string['photo_failed'] = 'The photo could not be saved. Choose the picture agai
 $string['photo_notallowed'] = 'You cannot change your photo on this site.';
 $string['photo_toobig'] = 'The photo is too large (at most {$a}).';
 $string['photo_notimage'] = 'Choose a JPG, PNG, GIF or WebP picture.';
+
+// Language learner sign-up (the short form).
+$string['registrationform'] = 'Student sign-up form';
+$string['registrationform_desc'] = 'Language academy: name, email, password, first language and Arabic level on the website sign-up page. The app\'s own registration keeps the school fields.';
+$string['registrationform_school'] = 'School (years, national ID, guardian)';
+$string['registrationform_language'] = 'Language academy (short form)';
+$string['learner_title'] = 'Create your account';
+$string['learner_subtitle'] = 'Start learning Arabic in a few minutes.';
+$string['learner_nativelanguage'] = 'Your first language';
+$string['learner_level'] = 'Your Arabic level';
+$string['learner_choose'] = 'Choose…';
+$string['learner_agree'] = 'I agree to the <a href="{$a}" target="_blank" rel="noopener">privacy policy</a>';
+$string['learner_mustagree'] = 'Please agree to the privacy policy to continue.';
+$string['learner_submit'] = 'Create account';
+$string['learner_haveaccount'] = 'Already have an account?';
+$string['learner_login'] = 'Log in';
