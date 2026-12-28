@@ -1,0 +1,17 @@
+{{!
+    @template theme_nit/mod_solo/audioplayer
+
+    The learner's recording, above the transcript box of Poodll Solo.
+
+    mod_solo includes this template but does not ship it (still missing in 1.0.87), so the step after
+    recording stopped with "the requested file could not be found". The id is the one its own script
+    and styles expect. Delete this file once the plugin has its own.
+
+    Example context (json):
+    {
+        "audiofilename": "https://example.com/recording.mp3"
+    }
+}}
+<div class="mod_solo_nativeaudioplayer_cont">
+    <audio id="mod_solo_passageaudioplayer" class="nomediaplugin nopoodll" src="{{audiofilename}}" controls preload="metadata"></audio>
+</div>
