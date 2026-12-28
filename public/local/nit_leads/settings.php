@@ -30,5 +30,7 @@ if ($hassiteconfig) {
         new lang_string('enabled', 'local_nit_leads'), new lang_string('enabled_desc', 'local_nit_leads'), 0));
     $settings->add(new admin_setting_configduration('local_nit_leads/delay',
         new lang_string('delay', 'local_nit_leads'), new lang_string('delay_desc', 'local_nit_leads'), DAYSECS));
+    $settings->add(new \local_nit_assistant\admin\setting_secret('local_nit_leads/hubspotkey',
+        new lang_string('hubspotkey', 'local_nit_leads'), new lang_string('hubspotkey_desc', 'local_nit_leads'), ''));
     $ADMIN->add('localplugins', $settings);
 }

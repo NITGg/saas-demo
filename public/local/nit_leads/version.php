@@ -25,11 +25,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_nit_leads';
-$plugin->version   = 2026122800;
+$plugin->version   = 2026122801;
 $plugin->requires  = 2024100700;
 $plugin->supported = [405, 502];
 $plugin->maturity  = MATURITY_ALPHA;
 $plugin->release   = '0.1.0';
 $plugin->dependencies = [
     'local_payments' => ANY_VERSION, // Unfinished and paid checkouts.
+    'local_nit_core' => ANY_VERSION, // Reads the encrypted HubSpot key.
+    'local_nit_assistant' => ANY_VERSION, // Its setting for keys: encrypted, never shown again.
 ];

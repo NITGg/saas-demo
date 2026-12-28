@@ -49,8 +49,14 @@ class provider implements
             'timeviewed' => 'privacy:metadata:timeviewed',
             'timecheckout' => 'privacy:metadata:timecheckout',
             'timesent' => 'privacy:metadata:timesent',
+            'hubspotdeal' => 'privacy:metadata:hubspotdeal',
         ], 'privacy:metadata');
         $collection->add_user_preference(leads::PREF_STOP, 'privacy:metadata:stop');
+        $collection->add_external_location_link('hubspot', [
+            'email' => 'privacy:metadata:hubspot:email',
+            'name' => 'privacy:metadata:hubspot:name',
+            'course' => 'privacy:metadata:courseid',
+        ], 'privacy:metadata:hubspot');
         return $collection;
     }
 
@@ -89,6 +95,7 @@ class provider implements
                     'timeviewed' => $time($lead->timeviewed),
                     'timecheckout' => $time($lead->timecheckout),
                     'timesent' => $time($lead->timesent),
+                    'hubspotdeal' => $lead->hubspotdeal,
                 ]);
             }
         }
