@@ -46,5 +46,17 @@ function xmldb_local_nit_analytics_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026101900, 'local', 'nit_analytics');
     }
 
+    if ($oldversion < 2026122800) {
+        // Conversion events wait in a table instead of user preferences.
+        if (!$dbman->table_exists('local_nit_analytics_queue')) {
+            $dbman->install_one_table_from_xmldb_file(__DIR__ . '/install.xml', 'local_nit_analytics_queue');
+        }
+        $DB->delete_records_list('user_preferences', 'name',
+            ['local_nit_analytics_signup_pending', 'local_nit_analytics_purchase_pending']);
+        // Consent can no longer be switched off.
+        unset_config('requireconsent', 'local_nit_analytics');
+        upgrade_plugin_savepoint(true, 2026122800, 'local', 'nit_analytics');
+    }
+
     return true;
 }

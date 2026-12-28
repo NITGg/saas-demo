@@ -17,10 +17,12 @@
 /**
  * XML sitemap of public NIT content, for search engines.
  *
- * Lists the front page plus every visible course and visible category, so a
- * crawler can discover the whole catalogue from one URL — regardless of the
- * client-side rendering on the Site home. Public, session-less, and cached for
- * an hour. Submit this URL to Google Search Console, and/or reference it from a
+ * Lists the front page, every visible course and visible category, and the pages
+ * and articles of local_nit_pages a visitor can open, so a crawler can discover
+ * them all from one URL — regardless of the client-side rendering on the Site
+ * home. Public, session-less, and cached for an hour; saving a page or an article
+ * drops the cache, and it ends early when a scheduled article comes
+ * out. Submit this URL to Google Search Console, and/or reference it from a
  * robots.txt "Sitemap:" line:
  *
  *   https://<yoursite>/theme/nit/sitemap.php
@@ -76,6 +78,16 @@ if (is_array($entry) && ($entry['expires'] ?? 0) > time() && isset($entry['xml']
         ];
     }
 
+    // The public pages and articles, each in every language it has.
+    $expires = time() + 3600;
+    if (class_exists('\local_nit_pages\seo')) {
+        foreach (\local_nit_pages\seo::sitemap_entries() as $e) {
+            $urls[] = $e + ['changefreq' => 'monthly', 'priority' => '0.7'];
+        }
+        $next = \local_nit_pages\seo::next_publish();
+        $expires = $next ? min($expires, $next) : $expires;
+    }
+
     // Build the <urlset>. loc is XML-escaped (moodle_url::out(false) leaves raw
     // "&", which is invalid in XML).
     $lines = ['<?xml version="1.0" encoding="UTF-8"?>'];
@@ -98,9 +110,9 @@ if (is_array($entry) && ($entry['expires'] ?? 0) > time() && isset($entry['xml']
     $xml = implode("\n", $lines) . "\n";
 
     // Cache for an hour so crawler hits don't re-query every time.
-    $cache->set('sitemap', ['expires' => time() + 3600, 'xml' => $xml]);
+    $cache->set('sitemap', ['expires' => $expires, 'xml' => $xml]);
 }
 
 header('Content-Type: application/xml; charset=utf-8');
-header('Cache-Control: public, max-age=3600');
+header('Cache-Control: public, max-age=300');
 echo $xml;

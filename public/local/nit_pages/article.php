@@ -27,6 +27,7 @@
 require(__DIR__ . '/../../config.php');
 
 use local_nit_pages\article_manager;
+use local_nit_pages\seo;
 
 global $CFG, $DB, $PAGE, $OUTPUT, $USER, $SITE;
 
@@ -55,12 +56,11 @@ if (!article_manager::can_view($article, (int)$USER->id)) {
 $currlang = current_language();
 $isar = (strpos($currlang, 'ar') === 0);
 
-$title = $isar ? $article->title_ar : $article->title_en;
-$summary = $isar ? $article->summary_ar : $article->summary_en;
-$body = $isar ? $article->body_ar : $article->body_en;
-if (trim($body) === '') {
-    $body = $isar ? $article->body_en : $article->body_ar;
-}
+// An article written in one language only is shown in it, whatever the site's language.
+$artlang = seo::article_language($article, $isar ? 'ar' : 'en');
+$title = $article->{'title_' . $artlang} ?: ($isar ? $article->title_ar : $article->title_en);
+$summary = $article->{'summary_' . $artlang};
+$body = $article->{'body_' . $artlang};
 
 $authorname = article_manager::get_author_name((int)$article->author_id);
 $pubdate = $article->published_at ? userdate($article->published_at, get_string('strftimedate', 'langconfig')) : '';
@@ -72,8 +72,10 @@ $PAGE->set_title($title . ' - ' . format_string($SITE->shortname));
 $PAGE->set_heading($title);
 
 // SEO meta tags.
-$canonicalurl = (new \moodle_url('/local/nit_pages/article.php', ['a' => $article->slug]))->out(false);
-$seometa = '<link rel="canonical" href="' . s($canonicalurl) . '">' . "\n";
+$seourls = seo::article_urls($article);
+$canonicalurl = seo::canonical($seourls, $artlang);
+$shareimage = (string) ($article->cover_image ?: ($OUTPUT->get_logo_url() ? $OUTPUT->get_logo_url()->out(false) : ''));
+$seometa = seo::head_links($seourls, $artlang);
 $seometa .= '<meta property="og:type" content="article">' . "\n";
 $seometa .= '<meta property="og:title" content="' . s($title) . '">' . "\n";
 $seometa .= '<meta property="og:url" content="' . s($canonicalurl) . '">' . "\n";
@@ -81,8 +83,8 @@ if (!empty($summary)) {
     $seometa .= '<meta name="description" content="' . s($summary) . '">' . "\n";
     $seometa .= '<meta property="og:description" content="' . s($summary) . '">' . "\n";
 }
-if (!empty($article->cover_image)) {
-    $seometa .= '<meta property="og:image" content="' . s($article->cover_image) . '">' . "\n";
+if ($shareimage !== '') {
+    $seometa .= '<meta property="og:image" content="' . s($shareimage) . '">' . "\n";
     $seometa .= '<meta name="twitter:card" content="summary_large_image">' . "\n";
 }
 if (!empty($article->published_at)) {
@@ -131,7 +133,7 @@ echo '
     <span style="color:#0f172a;font-weight:700;">' . s($title) . '</span>
   </nav>
 
-  <article class="card" style="border-radius:24px;border:1px solid #e2e8f0;background:#ffffff;box-shadow:0 8px 30px rgba(0,0,0,0.04);padding:clamp(24px,4vw,48px);">
+  <article class="card" lang="' . $artlang . '" dir="' . ($artlang === 'ar' ? 'rtl' : 'ltr') . '" style="border-radius:24px;border:1px solid #e2e8f0;background:#ffffff;box-shadow:0 8px 30px rgba(0,0,0,0.04);padding:clamp(24px,4vw,48px);">
     <header style="margin-bottom:32px;">
       <h1 style="font-size:clamp(26px,3.5vw,40px);font-weight:800;color:#0f172a;line-height:1.35;margin:0 0 18px;">
         ' . s($title) . '

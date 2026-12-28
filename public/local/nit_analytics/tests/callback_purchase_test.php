@@ -93,6 +93,7 @@ namespace local_nit_analytics {
                 $this->markTestSkipped('local_payments not installed');
             }
             $this->resetAfterTest();
+            set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
             $this->redirectMessages();
             $gen = $this->getDataGenerator();
             $course = $gen->create_course();
@@ -107,7 +108,8 @@ namespace local_nit_analytics {
                 'userid' => $student->id, 'courseid' => $course->id, 'provider_id' => $providerid,
                 'order_id' => 'PAY-TEST-1', 'idempotency_key' => 'k1', 'amount' => 150.50, 'original_amount' => 150.50,
                 'currency' => 'EGP', 'status' => 'pending', 'provider_session_id' => 'sess-1',
-                'metadata' => json_encode(['item_type' => 'course']), 'timecreated' => time(), 'timemodified' => time(),
+                'checkout_url' => 'https://gateway.example/s',
+                'metadata' => json_encode(['item_type' => 'course', 'item_id' => $course->id, 'course_name' => 'Arabic A1']), 'timecreated' => time(), 'timemodified' => time(),
             ]);
             $this->setUser($student);
 
@@ -118,7 +120,10 @@ namespace local_nit_analytics {
             $this->assertNotFalse($row, 'a course confirmed on the return page must be a conversion');
             $this->assertSame(15050, (int) $row->amount_minor);
             $this->assertSame('EGP', $row->currency);
-            $this->assertCount(1, conversions::take_pending((int) $student->id), 'the browser purchase event is queued');
+            $item = ['value' => 150.5, 'currency' => 'EGP', 'item_id' => 'course-' . $course->id, 'item_name' => 'Arabic A1'];
+            $events = array_column(queue::flush((int) $student->id, true), 'data', 'event');
+            $this->assertEquals($item, $events['begin_checkout'], 'the started checkout');
+            $this->assertEquals($item + ['transaction_id' => 'course-' . $txid], $events['purchase']);
 
             // The webhook confirming the same payment later does not count it again.
             \local_payments\event\payment_completed::create([
@@ -126,6 +131,7 @@ namespace local_nit_analytics {
                 'other' => ['courseid' => $course->id, 'amount' => '150.50', 'currency' => 'EGP', 'provider' => 'testgw'],
             ])->trigger();
             $this->assertSame(1, $DB->count_records(conversions::TABLE, ['kind' => 'course', 'ref' => (string) $txid]));
+            $this->assertSame([], queue::flush((int) $student->id, true), 'one purchase event per transaction');
         }
     }
 }

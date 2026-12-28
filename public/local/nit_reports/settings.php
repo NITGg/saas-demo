@@ -33,6 +33,14 @@ if ($hassiteconfig || has_capability('local/nit_reports:view', context_system::i
     ));
 }
 
+if ($hassiteconfig) {
+    $reportsettings = new admin_settingpage('local_nit_reports_settings', get_string('reportsettings', 'local_nit_reports'));
+    $reportsettings->add(new admin_setting_configtextarea('local_nit_reports/testemails',
+        get_string('testemails', 'local_nit_reports'), get_string('testemails_desc', 'local_nit_reports'),
+        \local_nit_reports\report\funnel::TESTEMAILS, PARAM_RAW_TRIMMED));
+    $ADMIN->add('localplugins', $reportsettings);
+}
+
 // Site administration → Local plugins: keep our pages in the agreed order.
 if (class_exists('\local_academy\local\admin_order')) {
     \local_academy\local\admin_order::apply($ADMIN);

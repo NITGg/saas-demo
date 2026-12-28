@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_nit_analytics';
-$plugin->version   = 2026101900;        // Consent gating, purchase conversions, funnel report + CSV, attribution cookie.
+$plugin->version   = 2026122800;        // Cookie banner with categories, begin_checkout and lesson_complete, event queue.
 $plugin->requires  = 2024100700;
 $plugin->supported = [405, 502];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.1.0';
+$plugin->release   = '0.2.0';

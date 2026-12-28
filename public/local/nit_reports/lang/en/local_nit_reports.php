@@ -557,6 +557,41 @@ $string['help_card_teacher_dues_col_paidout'] = 'Money transferred to the teache
 $string['help_card_teacher_dues_col_requested'] = 'Withdrawal requests waiting to be approved or paid.';
 $string['help_card_teacher_dues_col_balance'] = 'The teachers\' wallet balances now.';
 
+// Funnel and live attendance.
+$string['report_funnel'] = 'Sales funnel';
+$string['report_attendance'] = 'Live attendance';
+$string['search_attendance'] = 'Session title';
+$string['reportsettings'] = 'Reports: settings';
+$string['testemails'] = 'Test accounts';
+$string['testemails_desc'] = 'Accounts left out of the sales funnel, one per line: a whole address (name@site.com), a domain (example.com) or an ending (.test).';
+$string['funnel_registered'] = 'Registered';
+$string['funnel_enrolled'] = 'Enrolled';
+$string['funnel_paid'] = 'Paid';
+$string['funnel_paidonly'] = 'Paid without a course';
+$string['col_regmonth'] = 'Registered in';
+$string['col_enrolledpct'] = 'Enrolled, % of registered';
+$string['col_paidpct'] = 'Paid, % of registered';
+$string['col_expected'] = 'Expected';
+$string['help_funnel_month'] = 'The month the learners registered in. The period picks learners by their registration date; enrolling and paying count whenever they happened since, so recent months keep growing.';
+$string['help_funnel_registered'] = 'Learners who registered: each confirmed student account counts once. Deleted accounts, teachers, managers, admins, the guest and the test accounts (Site administration, Plugins, Local plugins, Reports: settings) are left out.';
+$string['help_funnel_enrolled'] = 'Of the registered: learners who have an enrolment in at least one course now, whether active, suspended or ended. An enrolment that was removed is not counted.';
+$string['help_funnel_paid'] = 'Of the enrolled: learners with at least one purchase above zero that was not refunded, paid online or from their wallet. Partly refunded purchases count; fully refunded ones do not, even if a fee was kept. Wallet top-ups, codes, cash and free access do not count.';
+$string['help_funnel_enrolledpct'] = 'Enrolled learners out of the registered ones.';
+$string['help_funnel_paidpct'] = 'Learners who paid out of the registered ones.';
+$string['help_card_funnel_funnel_registered'] = 'Learners who registered in the period, each counted once. Deleted accounts, staff and test accounts are left out.';
+$string['help_card_funnel_funnel_enrolled'] = 'Of them, the ones who have an enrolment in at least one course now (active, suspended or ended), and their share.';
+$string['help_card_funnel_funnel_paid'] = 'Of the enrolled ones, those with at least one purchase, online or from the wallet, that was not fully refunded. The share is out of the registered.';
+$string['help_card_funnel_funnel_paidonly'] = 'Learners registered in the period who paid (for a lesson package, for example) but have no course enrolment. They are not in "Paid".';
+$string['help_attendance_session'] = 'The live session, or the room and day when the room has no session. Sessions nobody entered are not listed. Private lessons are left out.';
+$string['help_attendance_teacher'] = 'The hosts who were in the call.';
+$string['help_attendance_start'] = 'When the first person entered the call.';
+$string['help_attendance_expected'] = 'The students invited to the session. For a room with no session: the current students of the course, plus anyone else who came.';
+$string['help_attendance_attended'] = 'Expected students who were in the call, and their share.';
+$string['help_attendance_absent'] = 'Expected students who never entered.';
+$string['help_attendance_avgminutes'] = 'How long the students who came stayed, on average, all their visits added up.';
+$string['help_card_attendance_card_sessions'] = 'Live sessions (or room days) someone entered in the period.';
+$string['help_card_attendance_card_attendance'] = 'Expected students who came, out of all the expected ones, over these sessions.';
+
 // Privacy.
 $string['privacy:metadata'] = 'The reports show data stored by other plugins and store no personal data themselves.';
 

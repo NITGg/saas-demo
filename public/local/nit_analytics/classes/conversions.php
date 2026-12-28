@@ -18,7 +18,7 @@ namespace local_nit_analytics;
 
 /**
  * Purchase conversions: one row per paid purchase (course, Flex package, subscription), kept for the
- * funnel report, plus the browser "purchase" event fired on the buyer's next page.
+ * funnel report, plus the "purchase" event queued for the buyer's next page.
  *
  * Payment plugins call record_purchase() (guarded by class_exists, so they work without this
  * plugin); course payments arrive through the local_payments payment_completed observer.
@@ -31,15 +31,13 @@ final class conversions {
     /** @var string Table of recorded purchases. */
     const TABLE = 'local_nit_analytics_conv';
 
-    /** @var string User preference holding purchases whose browser event is still to be sent (JSON). */
-    const PREF_PENDING = 'local_nit_analytics_purchase_pending';
-
     /** @var string[] Known purchase kinds. */
     const KINDS = ['course', 'flex', 'subscription'];
 
     /**
      * Record a paid purchase once (kind + ref is unique). The browser event is queued only when the
-     * buyer paid themselves — not for a package an admin assigned to them.
+     * buyer paid themselves — not for a package an admin assigned to them. A gateway webhook has no
+     * signed-in user at all: that is the buyer's own payment too.
      *
      * @param int $userid buyer
      * @param string $kind one of KINDS
@@ -69,10 +67,13 @@ final class conversions {
             'ref' => $ref,
             'timecreated' => time(),
         ]);
-        if ($byuser) {
-            $pending = self::pending($userid);
-            $pending[] = ['ref' => $kind . '-' . $ref, 'amount_minor' => $amountminor, 'currency' => $currency];
-            set_user_preference(self::PREF_PENDING, json_encode(array_slice($pending, -10)), $userid);
+        $webhook = !isloggedin() && (!CLI_SCRIPT || (defined('PHPUNIT_TEST') && PHPUNIT_TEST));
+        if ($byuser || $webhook) {
+            queue::add($userid, 'purchase', $kind . '-' . $ref, [
+                'transaction_id' => $kind . '-' . $ref,
+                'value' => round($amountminor / 100, 2),
+                'currency' => $currency,
+            ] + self::item($kind, $ref));
         }
         return true;
     }
@@ -95,31 +96,72 @@ final class conversions {
     }
 
     /**
-     * Purchases still waiting for their browser event.
+     * What a recorded purchase bought.
      *
-     * @param int $userid
-     * @return array[]
+     * @param string $kind one of KINDS
+     * @param string $ref the purchase reference
+     * @return array {item_id, item_name}, or [] when unknown
      */
-    private static function pending(int $userid): array {
-        $list = json_decode((string) get_user_preferences(self::PREF_PENDING, '', $userid), true);
-        return is_array($list) ? $list : [];
+    private static function item(string $kind, string $ref): array {
+        global $DB;
+        try {
+            if ($kind === 'flex' && class_exists('\local_nit_flex\api\purchase')) {
+                $p = $DB->get_record_sql('SELECT k.id, k.name FROM {nit_package_purchase} p
+                    JOIN {nit_package} k ON k.id = p.packageid WHERE p.id = ?', [(int) $ref]);
+                return $p ? self::item_data('package', (int) $p->id, $p->name) : [];
+            }
+            if ($kind === 'subscription' && class_exists('\local_nit_subscriptions\subscription_purchase_manager')) {
+                $s = $DB->get_record_sql('SELECT s.id, s.name FROM {nit_sub_purchase} p
+                    JOIN {nit_subscription} s ON s.id = p.subscriptionid WHERE p.id = ?', [(int) $ref]);
+                return $s ? self::item_data('subscription', (int) $s->id, $s->name) : [];
+            }
+            if ($kind === 'course' && ctype_digit($ref) && class_exists('\local_payments\manager')) {
+                $tx = $DB->get_record('local_payments_transactions', ['id' => (int) $ref], 'id, metadata');
+                return $tx ? self::transaction_item($tx) : [];
+            }
+            // Bought from the wallet (local_nit_finance): fin-<purchase id>-<time>.
+            if ($kind === 'course' && preg_match('/^fin-(\d+)-\d+$/', $ref, $m)
+                    && class_exists('\local_nit_finance\local\purchases')) {
+                $p = $DB->get_record('nit_purchase', ['id' => (int) $m[1]], 'id, itemtype, itemid');
+                if ($p && $p->itemtype === 'cm') {
+                    $cm = get_coursemodule_from_id('', (int) $p->itemid);
+                    return $cm ? self::item_data('lesson', (int) $cm->id, $cm->name) : [];
+                }
+                $name = $p ? $DB->get_field('course', 'fullname', ['id' => $p->itemid]) : false;
+                return $name !== false ? self::item_data('course', (int) $p->itemid, $name) : [];
+            }
+        } catch (\Throwable $e) {
+            debugging('local_nit_analytics: item not found: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+        return [];
     }
 
     /**
-     * Read and clear the purchases whose browser event is to be sent now.
+     * What a local_payments transaction is for.
      *
-     * @param int $userid
-     * @return array[] each {ref, amount_minor, currency}
+     * @param \stdClass $transaction with metadata
+     * @return array {item_id, item_name}, or [] for a wallet top-up (its item id is the user) or unknown
      */
-    public static function take_pending(int $userid): array {
-        if (!$userid || isguestuser($userid)) {
+    public static function transaction_item(\stdClass $transaction): array {
+        $meta = json_decode((string) $transaction->metadata, true) ?: [];
+        $type = (string) ($meta['item_type'] ?? '');
+        if (!in_array($type, ['course', 'package', 'subscription'], true) || empty($meta['item_id'])) {
             return [];
         }
-        $list = self::pending($userid);
-        if ($list) {
-            unset_user_preference(self::PREF_PENDING, $userid);
-        }
-        return $list;
+        return self::item_data($type, (int) $meta['item_id'], (string) ($meta[$type . '_name'] ?? ''));
+    }
+
+    /**
+     * The item fields of an event.
+     *
+     * @param string $type course | lesson | package | subscription
+     * @param int $id
+     * @param string $name
+     * @return array
+     */
+    private static function item_data(string $type, int $id, string $name): array {
+        return ['item_id' => $type . '-' . $id, 'item_name' => format_string($name, true,
+            ['context' => \context_system::instance(), 'escape' => false])];
     }
 
     /**

@@ -16,11 +16,11 @@
 
 namespace local_nit_analytics\local;
 
-use local_nit_analytics\conversions;
+use local_nit_analytics\queue;
 use local_nit_analytics\tracker;
 
 /**
- * Output hooks: capture UTM on every page; print trackers only with consent; ask for consent.
+ * Output hooks: capture UTM on every page; the consent script with its events; the cookie banner.
  *
  * @package    local_nit_analytics
  * @copyright  2026 NIT
@@ -29,8 +29,8 @@ use local_nit_analytics\tracker;
 final class hook_callbacks {
 
     /**
-     * Capture first-touch UTM, then — with consent — add the tracker snippets and any pending
-     * sign-up / purchase events to <head>.
+     * Capture first-touch UTM, then add the consent script to <head>. Once the visitor has
+     * answered, their waiting events go with it (accepted) or are dropped (refused).
      *
      * @param \core\hook\output\before_standard_head_html_generation $hook
      * @return void
@@ -46,19 +46,24 @@ final class hook_callbacks {
         if (isset($SESSION) && (!isloggedin() || isguestuser())) {
             tracker::capture($_GET, $_COOKIE, $SESSION);
         }
-        if (!tracker::should_track((string) $PAGE->pagelayout, $_COOKIE)) {
+        if (!tracker::page_eligible((string) $PAGE->pagelayout, (string) $PAGE->pagetype)) {
             return;
         }
-        $real = isloggedin() && !isguestuser();
-        $signup = $real && tracker::take_pending_signup((int) $USER->id);
-        $purchases = $real ? conversions::take_pending((int) $USER->id) : [];
-        $hook->add_html(tracker::head_html($signup, $purchases,
-            (array) ($SESSION->local_nit_analytics_utm ?? []), $_COOKIE));
+        $choice = tracker::consent_choice($_COOKIE);
+        $events = [];
+        if ($choice !== '' && isloggedin() && !isguestuser()) {
+            try {
+                $events = queue::flush((int) $USER->id, $choice === 'granted');
+            } catch (\Throwable $e) {
+                debugging('local_nit_analytics: could not read events: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+        $hook->add_html(tracker::head_html($events, (array) ($SESSION->local_nit_analytics_utm ?? []), $_COOKIE));
     }
 
     /**
-     * Right after <body>: the consent banner until the visitor answers, or — with consent — the GTM
-     * <noscript> fallback. The banner is printed here, not in the footer: Boost-based themes put
+     * Right after <body>: the cookie banner and the "Cookie settings" button (js/consent.js shows
+     * the right one). Printed here, not in the footer: Boost-based themes put
      * footer HTML inside the hidden "?" popover, where nobody would see it.
      *
      * @param \core\hook\output\before_standard_top_of_body_html_generation $hook
@@ -67,14 +72,8 @@ final class hook_callbacks {
     public static function before_standard_top_of_body_html_generation(
             \core\hook\output\before_standard_top_of_body_html_generation $hook): void {
         global $PAGE;
-        if (during_initial_install()) {
-            return;
-        }
-        $layout = (string) $PAGE->pagelayout;
-        if (tracker::should_ask_consent($layout, $_COOKIE)) {
-            $hook->add_html(tracker::consent_banner_html());
-        } else if (tracker::should_track($layout, $_COOKIE)) {
-            $hook->add_html(tracker::body_html());
+        if (tracker::page_eligible((string) $PAGE->pagelayout, (string) $PAGE->pagetype)) {
+            $hook->add_html($hook->renderer->render_from_template('local_nit_analytics/consent_banner', []));
         }
     }
 }

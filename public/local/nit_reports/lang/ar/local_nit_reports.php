@@ -557,6 +557,41 @@ $string['help_card_teacher_dues_col_paidout'] = 'الفلوس اللي اتحو�
 $string['help_card_teacher_dues_col_requested'] = 'طلبات سحب مستنية الموافقة أو الدفع.';
 $string['help_card_teacher_dues_col_balance'] = 'رصيد محافظ المدرسين دلوقتي.';
 
+// Funnel and live attendance.
+$string['report_funnel'] = 'قمع المبيعات';
+$string['report_attendance'] = 'حضور الحصص المباشرة';
+$string['search_attendance'] = 'عنوان الحصة';
+$string['reportsettings'] = 'التقارير: الإعدادات';
+$string['testemails'] = 'حسابات التجربة';
+$string['testemails_desc'] = 'الحسابات اللي مش بتتحسب في قمع المبيعات، كل واحد في سطر: إيميل كامل (name@site.com) أو دومين (example.com) أو نهاية (.test).';
+$string['funnel_registered'] = 'سجّلوا';
+$string['funnel_enrolled'] = 'التحقوا بكورس';
+$string['funnel_paid'] = 'دفعوا';
+$string['funnel_paidonly'] = 'دفعوا من غير كورس';
+$string['col_regmonth'] = 'شهر التسجيل';
+$string['col_enrolledpct'] = 'نسبة اللي التحقوا من اللي سجّلوا';
+$string['col_paidpct'] = 'نسبة اللي دفعوا من اللي سجّلوا';
+$string['col_expected'] = 'المفروض يحضروا';
+$string['help_funnel_month'] = 'الشهر اللي الطلاب سجّلوا فيه. الفترة بتختار الطلاب بتاريخ تسجيلهم، والالتحاق والدفع بيتحسبوا في أي وقت بعد كده، فأرقام الشهور القريبة بتفضل تزيد.';
+$string['help_funnel_registered'] = 'الطلاب اللي سجّلوا: كل حساب طالب متأكد بيتحسب مرة واحدة. مش محسوب: الحسابات الممسوحة، والمدرسين، والمديرين، والأدمن، والزائر، وحسابات التجربة (إدارة الموقع، الإضافات، الإضافات المحلية، التقارير: الإعدادات).';
+$string['help_funnel_enrolled'] = 'من اللي سجّلوا: الطلاب اللي ليهم تسجيل في كورس واحد على الأقل دلوقتي، سواء شغال أو موقوف أو منتهي. التسجيل اللي اتشال مش محسوب.';
+$string['help_funnel_paid'] = 'من اللي التحقوا: الطلاب اللي ليهم عملية شراء واحدة على الأقل بمبلغ أكبر من صفر وما اترجعتش، أونلاين أو من المحفظة. اللي اترجع جزء منها محسوبة، واللي اترجعت كلها مش محسوبة حتى لو اتخصمت رسوم. شحن المحفظة والأكواد والكاش والدخول المجاني مش محسوبين.';
+$string['help_funnel_enrolledpct'] = 'اللي التحقوا بكورس من كل اللي سجّلوا.';
+$string['help_funnel_paidpct'] = 'اللي دفعوا من كل اللي سجّلوا.';
+$string['help_card_funnel_funnel_registered'] = 'الطلاب اللي سجّلوا في الفترة، كل طالب مرة واحدة. من غير الحسابات الممسوحة وفريق العمل وحسابات التجربة.';
+$string['help_card_funnel_funnel_enrolled'] = 'منهم اللي ليهم تسجيل في كورس واحد على الأقل دلوقتي (شغال أو موقوف أو منتهي)، ونسبتهم.';
+$string['help_card_funnel_funnel_paid'] = 'من اللي التحقوا، اللي ليهم عملية شراء واحدة على الأقل، أونلاين أو من المحفظة، وما اترجعتش بالكامل. النسبة من اللي سجّلوا.';
+$string['help_card_funnel_funnel_paidonly'] = 'طلاب سجّلوا في الفترة ودفعوا (باقة حصص مثلًا) ومش ملتحقين بأي كورس. مش محسوبين في "دفعوا".';
+$string['help_attendance_session'] = 'الحصة المباشرة، أو الغرفة واليوم لو الغرفة مش مربوطة بحصة. الحصص اللي محدش دخلها مش ظاهرة هنا، والحصص الخاصة مش محسوبة.';
+$string['help_attendance_teacher'] = 'المضيفين اللي كانوا في المكالمة.';
+$string['help_attendance_start'] = 'إمتى أول واحد دخل المكالمة.';
+$string['help_attendance_expected'] = 'الطلاب المدعوين للحصة. ولو الغرفة مش مربوطة بحصة: طلاب الكورس الحاليين، ومعاهم أي حد تاني حضر.';
+$string['help_attendance_attended'] = 'الطلاب المفروض يحضروا ودخلوا المكالمة، ونسبتهم.';
+$string['help_attendance_absent'] = 'الطلاب اللي كان المفروض يحضروا وما دخلوش خالص.';
+$string['help_attendance_avgminutes'] = 'متوسط المدة اللي الطلاب الحاضرين قعدوها، بجمع كل مرات دخولهم.';
+$string['help_card_attendance_card_sessions'] = 'الحصص المباشرة (أو أيام استخدام الغرف) اللي حد دخلها في الفترة.';
+$string['help_card_attendance_card_attendance'] = 'الطلاب اللي حضروا، من كل اللي كان المفروض يحضروا في الحصص دي.';
+
 // Privacy.
 $string['privacy:metadata'] = 'التقارير بتعرض بيانات متخزنة في plugins تانية، ومش بتخزّن بيانات شخصية بنفسها.';
 

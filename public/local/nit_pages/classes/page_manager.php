@@ -152,6 +152,7 @@ class page_manager {
 
         if (!empty($record->id)) {
             $DB->update_record('nit_pages', $record);
+            seo::purge_sitemap();
             return $DB->get_record('nit_pages', ['id' => $record->id]);
         }
 
@@ -159,6 +160,7 @@ class page_manager {
         $record->is_default = !empty($record->is_default) ? 1 : 0;
         $record->default_key = $record->default_key ?? null;
         $record->id = $DB->insert_record('nit_pages', $record);
+        seo::purge_sitemap();
 
         return $DB->get_record('nit_pages', ['id' => $record->id]);
     }
@@ -191,7 +193,9 @@ class page_manager {
             blocks_delete_instance($b);
         }
 
-        return $DB->delete_records('nit_pages', ['id' => $page->id]);
+        $deleted = $DB->delete_records('nit_pages', ['id' => $page->id]);
+        seo::purge_sitemap();
+        return $deleted;
     }
 
     /**
@@ -213,7 +217,66 @@ class page_manager {
             'status'       => $newstatus,
             'timemodified' => time(),
         ]);
+        seo::purge_sitemap();
         return $newstatus;
+    }
+
+    /**
+     * The blocks that make up a page, in display order.
+     *
+     * @param int $pageid
+     * @return \stdClass[] block_instances rows
+     */
+    private static function page_blocks(int $pageid): array {
+        global $DB;
+        return $DB->get_records('block_instances', ['pagetypepattern' => 'local-nit_pages-page',
+            'subpagepattern' => (string) $pageid], 'defaultweight ASC, id ASC');
+    }
+
+    /**
+     * The HTML of a page made of a single HTML section (what set_source_html() writes).
+     *
+     * @param int $pageid
+     * @return string|null '' = the page has no block yet; null = it was built another way (several blocks, visual editor)
+     */
+    public static function get_source_html(int $pageid): ?string {
+        $blocks = self::page_blocks($pageid);
+        if (!$blocks) {
+            return '';
+        }
+        $block = reset($blocks);
+        $config = $block->configdata ? unserialize_object(base64_decode($block->configdata)) : new \stdClass();
+        return count($blocks) === 1 && $block->blockname === 'nit_section' && ($config->mode ?? '') === 'html'
+            ? (string) ($config->htmltext ?? '') : null;
+    }
+
+    /**
+     * Write the content of a page as a single HTML section, in place of what it holds.
+     *
+     * @param int $pageid
+     * @param string $html may hold {mlang} texts
+     */
+    public static function set_source_html(int $pageid, string $html): void {
+        global $DB;
+        $now = time();
+        $configdata = base64_encode(serialize((object) ['mode' => 'html', 'htmltext' => $html, 'width' => 'full',
+            'alignment' => 'stretch', 'plain' => 1, 'showtitle' => 0]));
+        $sections = array_filter(self::page_blocks($pageid), fn($block) => $block->blockname === 'nit_section');
+        $keep = array_shift($sections);
+        foreach ($sections as $block) {
+            blocks_delete_instance($block);
+        }
+        if ($keep) {
+            $DB->update_record('block_instances', (object) ['id' => $keep->id, 'configdata' => $configdata,
+                'timemodified' => $now]);
+        } else {
+            $DB->insert_record('block_instances', (object) ['blockname' => 'nit_section',
+                'parentcontextid' => \context_system::instance()->id, 'showinsubcontexts' => 0,
+                'pagetypepattern' => 'local-nit_pages-page', 'subpagepattern' => (string) $pageid,
+                'defaultregion' => 'fullwidth-top', 'defaultweight' => 0, 'configdata' => $configdata,
+                'timecreated' => $now, 'timemodified' => $now]);
+        }
+        seo::purge_sitemap();
     }
 
     /**

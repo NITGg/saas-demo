@@ -129,24 +129,13 @@ class students extends base {
      * @return array{0:string, 1:array}
      */
     private function from(): array {
-        global $DB, $CFG;
         [$period, $params] = $this->f->period_sql('u.timecreated');
         [$search, $sparams] = data::user_search_sql('u', $this->f->q);
         $params += $sparams;
         if ($this->s->sitewide && !$this->f->courseid && $this->f->status === '') {
             // Every student account: active, not staff.
-            $staff = array_merge(data::teacher_roles(), array_map('intval', array_keys(get_archetype_roles('manager'))));
-            $admins = array_map('intval', explode(',', $CFG->siteadmins)) ?: [0];
-            [$asql, $aparams] = $DB->get_in_or_equal($admins, SQL_PARAMS_NAMED, 'adm', false);
-            $staffsql = '';
-            if ($staff) {
-                [$ssql, $stparams] = $DB->get_in_or_equal($staff, SQL_PARAMS_NAMED, 'stf');
-                $staffsql = "AND NOT EXISTS (SELECT 1 FROM {role_assignments} sra WHERE sra.userid = u.id AND sra.roleid $ssql)";
-                $params += $stparams;
-            }
-            return ["FROM {user} u
-                    WHERE u.deleted = 0 AND u.confirmed = 1 AND u.id <> :guest AND u.id $asql $staffsql
-                      AND $period AND $search", $params + $aparams + ['guest' => (int) $CFG->siteguest]];
+            [$accounts, $aparams] = data::student_accounts_sql();
+            return ["FROM {user} u WHERE $accounts AND $period AND $search", $params + $aparams];
         }
         [$pairs, $pparams] = $this->pairs();
         return ["FROM {user} u

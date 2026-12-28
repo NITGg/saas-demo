@@ -111,7 +111,7 @@ final class left_students_test extends \advanced_testcase {
     }
 
     public function test_every_column_has_a_meaning(): void {
-        foreach (['students', 'courses', 'student_results'] as $key) {
+        foreach (['students', 'courses', 'student_results', 'attendance', 'funnel'] as $key) {
             $report = $this->report($key, []);
             $this->assertSame([], array_diff_key($report->columns(), $report->help()), "$key columns without help");
             foreach ($report->summary() as $card) {

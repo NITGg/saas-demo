@@ -190,12 +190,14 @@ class article_manager {
 
         if ($existingid > 0) {
             $DB->update_record('nit_articles', $record);
+            seo::purge_sitemap();
             return $DB->get_record('nit_articles', ['id' => $existingid]);
         }
 
         $record->author_id = $authorid;
         $record->timecreated = $now;
         $record->id = $DB->insert_record('nit_articles', $record);
+        seo::purge_sitemap();
 
         return $DB->get_record('nit_articles', ['id' => $record->id]);
     }
@@ -211,7 +213,9 @@ class article_manager {
         $fs = get_file_storage();
         $sysctx = \context_system::instance();
         $fs->delete_area_files($sysctx->id, 'local_nit_pages', 'article_cover', $id);
-        return $DB->delete_records('nit_articles', ['id' => $id]);
+        $deleted = $DB->delete_records('nit_articles', ['id' => $id]);
+        seo::purge_sitemap();
+        return $deleted;
     }
 
     /**
@@ -242,6 +246,7 @@ class article_manager {
             'published_at' => $pubdate,
             'timemodified' => $now,
         ]);
+        seo::purge_sitemap();
 
         return $newstatus;
     }

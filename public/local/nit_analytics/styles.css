@@ -1,0 +1,101 @@
+/* Cookie banner (templates/consent_banner.mustache). It sits at the start side of the page, and on
+   phones above the bottom corner, so the assistant button (end side, 20px + 56px high) stays free. */
+.nit-consent {
+    position: fixed;
+    inset-inline: 12px;
+    bottom: 88px;
+    z-index: 1035;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding: 16px;
+    border: 1px solid var(--nit-brand-borderprimary, #dee2e6);
+    border-radius: 12px;
+    background: var(--nit-brand-surface, #fff);
+    color: var(--nit-brand-textprimary, #1d2125);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .2);
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: start;
+}
+
+.nit-consent[hidden],
+.nit-consent [hidden],
+.nit-consent-open[hidden] {
+    display: none;
+}
+
+.nit-consent p {
+    margin: 0 0 12px;
+}
+
+.nit-consent .nit-consent-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: inherit;
+}
+
+.nit-consent-options {
+    margin-bottom: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--nit-brand-borderprimary, #dee2e6);
+}
+
+.nit-consent-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* One look for every choice: none is pushed more than the others. */
+.nit-consent .nit-consent-btn {
+    flex: 1 1 90px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--nit-brand-primary, #1d3557);
+    color: var(--nit-brand-on-primary, #fff);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nit-consent-open {
+    position: fixed;
+    inset-inline-start: 8px;
+    bottom: 8px;
+    z-index: 1020;
+    min-height: 24px;
+    padding: 2px 10px;
+    border: 1px solid var(--nit-brand-borderprimary, #dee2e6);
+    border-radius: 999px;
+    background: var(--nit-brand-surface, #fff);
+    color: var(--nit-brand-textprimary, #1d2125);
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.nit-consent-btn:focus-visible,
+.nit-consent-open:focus-visible,
+.nit-consent input:focus-visible {
+    outline: 3px solid #f59e0b;
+    outline-offset: 2px;
+}
+
+@media (min-width: 600px) {
+    .nit-consent {
+        inset-inline: 16px auto;
+        bottom: 16px;
+        width: 440px;
+        max-height: calc(100vh - 32px);
+    }
+}
+
+@media print {
+    .nit-consent,
+    .nit-consent-open {
+        display: none;
+    }
+}

@@ -17,7 +17,7 @@
 namespace local_nit_analytics;
 
 /**
- * Consent gating, tracker snippets, UTM capture (session + cookie) and sign-up attribution.
+ * Consent gating, page settings for the loader, UTM capture (session + cookie) and sign-up attribution.
  *
  * @package    local_nit_analytics
  * @copyright  2026 NIT
@@ -33,7 +33,11 @@ final class tracker_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('requireconsent', 1, 'local_nit_analytics');
+    }
+
+    protected function tearDown(): void {
+        unset($_COOKIE[tracker::CONSENT_COOKIE]);
+        parent::tearDown();
     }
 
     /**
@@ -51,71 +55,125 @@ final class tracker_test extends \advanced_testcase {
         $this->assertSame('', tracker::id('gtm_id'));
         $this->assertSame('1234567890', tracker::id('meta_pixel_id'));
 
-        $html = tracker::head_html(false);
+        $html = tracker::head_html();
         $this->assertStringNotContainsString('alert(1)', $html);
-        $this->assertStringNotContainsString('gtm.js', $html, 'a rejected GTM id prints no GTM snippet');
-        $this->assertSame('', tracker::body_html());
+        $this->assertStringContainsString('"gtm":""', $html, 'a rejected GTM id never reaches the page');
+
+        foreach (['GTM-', 'G-ABCD12', 'GTM-AB CD', 'UA-12345-1', "GTM-ABCD12\n<script>"] as $bad) {
+            set_config('gtm_id', $bad, 'local_nit_analytics');
+            $this->assertSame('', tracker::id('gtm_id'), $bad);
+        }
+        set_config('gtm_id', ' gtm-abcd12 ', 'local_nit_analytics');
+        $this->assertSame('GTM-ABCD12', tracker::id('gtm_id'));
     }
 
     /**
-     * With consent required, nothing tracks until the visitor accepts; the banner shows only while
-     * the choice is open; declining keeps trackers off.
+     * The <head> HTML the hook adds for the current user and page.
      *
-     * @return void
+     * @param string $choice consent cookie value, '' = not answered
+     * @return string
      */
-    public function test_consent_gates_tracking(): void {
-        $this->setGuestUser();
-        set_config('ga4_id', 'G-TEST1234', 'local_nit_analytics');
-
-        $this->assertFalse(tracker::should_track('standard', []), 'no tracking before a choice');
-        $this->assertTrue(tracker::should_ask_consent('standard', []), 'the banner asks');
-
-        $this->assertTrue(tracker::should_track('standard', self::GRANTED));
-        $this->assertFalse(tracker::should_ask_consent('standard', self::GRANTED));
-
-        $denied = [tracker::CONSENT_COOKIE => 'denied'];
-        $this->assertFalse(tracker::should_track('standard', $denied));
-        $this->assertFalse(tracker::should_ask_consent('standard', $denied), 'a decline is not asked again');
-
-        $this->assertFalse(tracker::should_track('standard', [tracker::CONSENT_COOKIE => 'yes please']),
-            'only the exact value "granted" counts');
+    private function head(string $choice): string {
+        global $PAGE;
+        unset($_COOKIE[tracker::CONSENT_COOKIE]);
+        if ($choice !== '') {
+            $_COOKIE[tracker::CONSENT_COOKIE] = $choice;
+        }
+        $PAGE = new \moodle_page();
+        $PAGE->set_url('/');
+        $PAGE->set_context(\context_system::instance());
+        $PAGE->set_pagelayout('standard');
+        $hook = new \core\hook\output\before_standard_head_html_generation($PAGE->get_renderer('core'));
+        local\hook_callbacks::before_standard_head_html_generation($hook);
+        return $hook->get_output();
     }
 
     /**
-     * Where the site turns consent off, trackers run and no banner shows.
+     * Before consent the page names no tracker address and carries no event; the event goes out on
+     * the first page after consent, once.
      *
+     * @covers \local_nit_analytics\local\hook_callbacks
+     * @covers \local_nit_analytics\queue
      * @return void
      */
-    public function test_consent_can_be_turned_off(): void {
-        $this->setGuestUser();
-        set_config('ga4_id', 'G-TEST1234', 'local_nit_analytics');
-        set_config('requireconsent', 0, 'local_nit_analytics');
-        $this->assertTrue(tracker::should_track('standard', []));
-        $this->assertFalse(tracker::should_ask_consent('standard', []));
+    public function test_nothing_emitted_without_consent(): void {
+        set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
+        $user = $this->getDataGenerator()->create_user(); // A sign-up: nobody is logged in.
+        $this->setUser($user);
+
+        foreach (['', 'yes please'] as $choice) {
+            $html = $this->head($choice);
+            $this->assertStringContainsString('js/consent.js', $html);
+            $this->assertStringContainsString('"events":[]', $html);
+            $this->assertStringNotContainsString('googletagmanager', $html);
+            $this->assertStringNotContainsString('sign_up', $html, 'only the exact value "granted" counts');
+        }
+
+        $this->assertStringContainsString('"event":"sign_up"', $this->head('granted'));
+        $this->assertStringNotContainsString('sign_up', $this->head('granted'), 'a reload does not send it again');
     }
 
     /**
-     * No ids configured: no tracking and no banner; popups and admins are skipped.
+     * A refusal drops what was waiting: accepting later does not bring it back.
      *
      * @return void
      */
-    public function test_nothing_without_ids_and_on_skipped_pages(): void {
-        $this->setGuestUser();
-        $this->assertFalse(tracker::should_track('standard', self::GRANTED));
-        $this->assertFalse(tracker::should_ask_consent('standard', []), 'no banner when there is nothing to track');
+    public function test_refusal_drops_waiting_events(): void {
+        set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->assertStringNotContainsString('sign_up', $this->head('denied'));
+        $this->assertStringNotContainsString('sign_up', $this->head('granted'));
+    }
 
-        set_config('ga4_id', 'G-TEST1234', 'local_nit_analytics');
-        $this->assertFalse(tracker::should_track('popup', self::GRANTED));
+    /**
+     * The loader script holds the only tracker addresses, and loads nothing before its consent check.
+     *
+     * @return void
+     */
+    public function test_loader_checks_consent_first(): void {
+        $js = file_get_contents(__DIR__ . '/../js/consent.js');
+        $gate = strpos($js, "if (loaded || choice() !== 'granted') { return; }");
+        $this->assertNotFalse($gate);
+        foreach (['googletagmanager.com/gtm.js', 'googletagmanager.com/gtag/js', 'connect.facebook.net'] as $address) {
+            $this->assertGreaterThan($gate, strpos($js, $address), $address);
+        }
+    }
+
+    /**
+     * No ids configured, frames and popups, the mobile app, admins: no banner and no script.
+     *
+     * @return void
+     */
+    public function test_pages_without_banner(): void {
+        global $SESSION;
+        $this->setGuestUser();
+        $this->assertFalse(tracker::page_eligible('standard'), 'nothing to ask when there is no tracker');
+
+        set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
+        foreach (['standard', 'login', 'frontpage', 'nit_fullwidth'] as $layout) {
+            $this->assertTrue(tracker::page_eligible($layout), $layout);
+        }
+        $this->assertFalse(tracker::page_eligible('popup'));
+        $this->assertFalse(tracker::page_eligible('embedded', 'mod-page-view'));
+        $this->assertTrue(tracker::page_eligible('embedded', 'local-academy-register'), 'the sign-up page');
+
+        $SESSION->theme_nit_appembed = 1;
+        $this->assertFalse(tracker::page_eligible('standard'), 'the app web view');
+        unset($SESSION->theme_nit_appembed);
+        \core_useragent::instance(true, 'Mozilla/5.0 (Linux; Android 14) MoodleMobile 4.4.0');
+        $this->assertFalse(tracker::page_eligible('standard'), 'the app user agent');
+        \core_useragent::instance(true, 'Mozilla/5.0 (X11; Linux x86_64)');
+        $this->assertTrue(tracker::page_eligible('standard'), 'a normal browser again');
 
         $this->setAdminUser();
-        $this->assertFalse(tracker::should_track('standard', self::GRANTED));
+        $this->assertFalse(tracker::page_eligible('standard'));
         set_config('trackadmins', 1, 'local_nit_analytics');
-        $this->assertTrue(tracker::should_track('standard', self::GRANTED));
+        $this->assertTrue(tracker::page_eligible('standard'));
     }
 
     /**
      * The banner is printed right after <body> (not in the footer, which Boost hides inside the "?"
-     * popover), and the callback is registered for that hook.
+     * popover): three equal choices, nothing pre-ticked, hidden until the script needs it.
      *
      * @covers \local_nit_analytics\local\hook_callbacks
      * @return void
@@ -123,13 +181,22 @@ final class tracker_test extends \advanced_testcase {
     public function test_banner_is_printed_at_top_of_body(): void {
         global $PAGE;
         $this->setGuestUser();
-        set_config('ga4_id', 'G-TEST1234', 'local_nit_analytics');
         $PAGE->set_url('/');
         $PAGE->set_pagelayout('frontpage');
 
         $hook = new \core\hook\output\before_standard_top_of_body_html_generation($PAGE->get_renderer('core'));
         local\hook_callbacks::before_standard_top_of_body_html_generation($hook);
-        $this->assertStringContainsString('id="nit-analytics-consent"', $hook->get_output());
+        $this->assertSame('', $hook->get_output(), 'no banner without a tracker');
+
+        set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
+        local\hook_callbacks::before_standard_top_of_body_html_generation($hook);
+        $html = $hook->get_output();
+        $this->assertStringContainsString('id="nit-consent-open"', $html, 'the permanent settings button');
+        foreach (['granted', 'denied', 'choose'] as $choice) {
+            $this->assertStringContainsString('class="nit-consent-btn" data-consent="' . $choice . '"', $html);
+        }
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*\schecked/', $html);
+        $this->assertStringNotContainsString('<iframe', $html);
 
         $callbacks = \core\hook\manager::get_instance()->get_callbacks_for_hook(
             \core\hook\output\before_standard_top_of_body_html_generation::class);
@@ -138,40 +205,21 @@ final class tracker_test extends \advanced_testcase {
     }
 
     /**
-     * The banner's buttons store the choice in the consent cookie on the site's own path.
+     * Events reach the page only for a visitor who accepted, safely encoded, with the value Meta takes.
      *
      * @return void
      */
-    public function test_banner_sets_consent_cookie(): void {
-        $html = tracker::consent_banner_html();
-        $this->assertStringContainsString(get_string('consent_accept', 'local_nit_analytics'), $html);
-        $this->assertStringContainsString(tracker::CONSENT_COOKIE, $html);
-        $this->assertStringContainsString('granted', $html);
-        $this->assertStringContainsString('denied', $html);
-    }
-
-    /**
-     * Each id adds only its own snippet; sign-up and purchase events are printed for each tracker.
-     *
-     * @return void
-     */
-    public function test_snippets_and_conversion_events(): void {
-        set_config('ga4_id', 'G-TEST1234', 'local_nit_analytics');
-        $html = tracker::head_html(false);
-        $this->assertStringContainsString('gtag/js?id=G-TEST1234', $html);
-        $this->assertStringNotContainsString('fbq(', $html);
-
-        set_config('meta_pixel_id', '9876543210', 'local_nit_analytics');
+    public function test_head_events(): void {
         set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
-        $html = tracker::head_html(true, [['ref' => 'flex-7', 'amount_minor' => 150050, 'currency' => 'EGP']]);
-        $this->assertStringContainsString("gtag('event','sign_up')", $html);
-        $this->assertStringContainsString("fbq('track','CompleteRegistration')", $html);
+        $events = [['event' => 'purchase', 'key' => 'flex-7', 'data' => ['transaction_id' => 'flex-7',
+            'value' => 1500.5, 'currency' => 'EGP', 'item_name' => '</script><script>alert(1)']]];
+        $this->assertStringNotContainsString('flex-7', tracker::head_html($events), 'no consent, no event');
+
+        $html = tracker::head_html($events, [], self::GRANTED);
         $this->assertStringContainsString('"transaction_id":"flex-7","value":1500.5,"currency":"EGP"', $html);
-        $this->assertStringContainsString("fbq('track','Purchase',{\"value\":30.01,\"currency\":\"USD\"}", $html,
+        $this->assertStringContainsString('"meta":{"value":30.01,"currency":"USD"}', $html,
             'Meta gets USD at the default 50 EGP per dollar');
-        $this->assertStringContainsString("event:'purchase'", $html);
-        $this->assertStringContainsString('ns.html?id=GTM-ABCD12', tracker::body_html());
-        $this->assertStringNotContainsString('sign_up', tracker::head_html(false));
+        $this->assertStringNotContainsString('<script>alert(1)', $html);
     }
 
     /**
@@ -194,14 +242,12 @@ final class tracker_test extends \advanced_testcase {
      * @return void
      */
     public function test_attribution_cookie_written_once(): void {
-        set_config('ga4_id', 'G-TEST1234', 'local_nit_analytics');
         $utm = ['utm_source' => 'facebook'];
-        $html = tracker::head_html(false, [], $utm, self::GRANTED);
-        $this->assertStringContainsString(tracker::UTM_COOKIE . '=', $html);
-        $this->assertStringContainsString('max-age=' . tracker::UTM_COOKIE_LIFETIME, $html);
+        $this->assertStringContainsString('"utm":""', tracker::head_html([], $utm), 'not without consent');
+        $this->assertStringNotContainsString('"utm":""', tracker::head_html([], $utm, self::GRANTED));
 
         $already = self::GRANTED + [tracker::UTM_COOKIE => json_encode($utm)];
-        $this->assertStringNotContainsString(tracker::UTM_COOKIE . '=', tracker::head_html(false, [], $utm, $already));
+        $this->assertStringContainsString('"utm":""', tracker::head_html([], $utm, $already));
     }
 
     /**
@@ -321,6 +367,7 @@ final class tracker_test extends \advanced_testcase {
      */
     public function test_signup_records_attribution_and_pending_event(): void {
         global $SESSION;
+        set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
         $SESSION->local_nit_analytics_utm = ['utm_source' => 'facebook', 'utm_campaign' => 'oct'];
 
         $user = $this->getDataGenerator()->create_user(); // Fires user_created; nobody is logged in.
@@ -328,8 +375,8 @@ final class tracker_test extends \advanced_testcase {
         $this->assertSame('facebook', get_user_preferences('local_nit_analytics_utm_source', null, $user->id));
         $this->assertSame('oct', get_user_preferences('local_nit_analytics_utm_campaign', null, $user->id));
         $this->assertNull(get_user_preferences('local_nit_analytics_utm_medium', null, $user->id));
-        $this->assertTrue(tracker::take_pending_signup((int) $user->id));
-        $this->assertFalse(tracker::take_pending_signup((int) $user->id), 'the conversion fires only once');
+        $this->assertSame([['event' => 'sign_up', 'key' => '', 'data' => []]], queue::flush((int) $user->id, true));
+        $this->assertSame([], queue::flush((int) $user->id, true), 'the conversion fires only once');
     }
 
     /**
@@ -339,10 +386,11 @@ final class tracker_test extends \advanced_testcase {
      */
     public function test_admin_created_account_is_not_a_signup(): void {
         global $SESSION;
+        set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics');
         $SESSION->local_nit_analytics_utm = ['utm_source' => 'facebook'];
         $this->setAdminUser();
         $user = $this->getDataGenerator()->create_user();
         $this->assertNull(get_user_preferences('local_nit_analytics_utm_source', null, $user->id));
-        $this->assertFalse(tracker::take_pending_signup((int) $user->id));
+        $this->assertSame([], queue::flush((int) $user->id, true));
     }
 }

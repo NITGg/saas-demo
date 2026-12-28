@@ -17,14 +17,14 @@
 namespace local_nit_analytics;
 
 /**
- * Marketing analytics: consent, the GA4 / GTM / Meta Pixel snippets, and first-touch UTM attribution
- * that is kept on the account when a visitor signs up.
+ * Marketing analytics: cookie consent, the settings js/consent.js needs to load GTM / GA4 / Meta
+ * Pixel, and first-touch UTM attribution that is kept on the account when a visitor signs up.
  *
  * Flow: a visitor lands with ?utm_source=… → capture() keeps the first set seen in the session and
- * logs the landing → with analytics consent the set is also kept in a 90-day first-party cookie, so
- * a visitor who returns later is still attributed → the user_created observer copies it to the new
- * user's preferences and marks a pending sign-up → the next page fires sign_up once. Purchases are
- * recorded by {@see conversions}. No tracker loads until the visitor accepts (setting requireconsent).
+ * logs the landing → with consent the set is also kept in a 90-day first-party cookie, so a visitor
+ * who returns later is still attributed → the user_created observer copies it to the new user's
+ * preferences. Conversion events wait in {@see queue} for the learner's next page. js/consent.js
+ * loads the trackers, and only when the consent cookie says "granted".
  *
  * @package    local_nit_analytics
  * @copyright  2026 NIT
@@ -40,9 +40,6 @@ final class tracker {
     /** @var string User preference prefix for attribution values. */
     const PREF_PREFIX = 'local_nit_analytics_';
 
-    /** @var string User preference set at sign-up until the conversion event has been sent. */
-    const PREF_PENDING = 'local_nit_analytics_signup_pending';
-
     /** @var string Cookie holding the visitor's analytics choice: granted | denied. */
     const CONSENT_COOKIE = 'nit_analytics_consent';
 
@@ -55,8 +52,11 @@ final class tracker {
     /** @var int Lifetime of the consent cookie, seconds. */
     const CONSENT_COOKIE_LIFETIME = 180 * DAYSECS;
 
-    /** @var string[] Page layouts that never get tracking code or the banner. */
+    /** @var string[] Page layouts that never get tracking code or the banner (frames, print, …). */
     const SKIP_LAYOUTS = ['maintenance', 'print', 'embedded', 'popup', 'redirect'];
+
+    /** @var string[] Full pages that use the bare "embedded" layout: the academy's sign-up page. */
+    const EMBEDDED_PAGES = ['local-academy-register'];
 
     /** @var array<string,string> Setting => pattern a valid id must match. */
     const ID_PATTERNS = [
@@ -97,52 +97,28 @@ final class tracker {
     }
 
     /**
-     * Whether analytics may run for this visitor: consent given, or consent not required by the site.
-     *
-     * @param array $cookies normally $_COOKIE
-     * @return bool
-     */
-    public static function consent_given(array $cookies): bool {
-        return !get_config(self::COMPONENT, 'requireconsent') || self::consent_choice($cookies) === 'granted';
-    }
-
-    /**
-     * Whether this page may show analytics at all (layout, admin exclusion, ids configured).
+     * Whether this page may show the banner and load trackers at all: a normal page, at least one
+     * tracker configured, not the mobile app, not an admin (setting trackadmins).
      *
      * @param string $pagelayout
+     * @param string $pagetype
      * @return bool
      */
-    private static function page_eligible(string $pagelayout): bool {
-        if (during_initial_install() || in_array($pagelayout, self::SKIP_LAYOUTS, true)) {
+    public static function page_eligible(string $pagelayout, string $pagetype = ''): bool {
+        global $SESSION;
+        if (during_initial_install() || !self::configured()) {
             return false;
         }
-        if (is_siteadmin() && !get_config(self::COMPONENT, 'trackadmins')) {
+        if (in_array($pagelayout, self::SKIP_LAYOUTS, true)
+                && !($pagelayout === 'embedded' && in_array($pagetype, self::EMBEDDED_PAGES, true))) {
             return false;
         }
-        return self::configured();
-    }
-
-    /**
-     * Whether the current page should carry tracking code.
-     *
-     * @param string $pagelayout
-     * @param array $cookies normally $_COOKIE
-     * @return bool
-     */
-    public static function should_track(string $pagelayout, array $cookies): bool {
-        return self::page_eligible($pagelayout) && self::consent_given($cookies);
-    }
-
-    /**
-     * Whether to ask for consent on this page: trackers configured, consent required, not answered.
-     *
-     * @param string $pagelayout
-     * @param array $cookies normally $_COOKIE
-     * @return bool
-     */
-    public static function should_ask_consent(string $pagelayout, array $cookies): bool {
-        return self::page_eligible($pagelayout) && get_config(self::COMPONENT, 'requireconsent')
-            && self::consent_choice($cookies) === '';
+        // The app's web view: its user agent, or the flag theme_nit keeps for the session.
+        if (\core_useragent::is_moodle_app() || !empty($SESSION->theme_nit_appembed)) {
+            return false;
+        }
+        // An admin signed in as a learner is still an admin, and must not take the learner's events.
+        return get_config(self::COMPONENT, 'trackadmins') || (!is_siteadmin() && !\core\session\manager::is_loggedinas());
     }
 
     /**
@@ -260,7 +236,7 @@ final class tracker {
     }
 
     /**
-     * Store the session's attribution on a new account and mark its sign-up conversion as pending.
+     * Store the session's attribution on a new account and queue its sign_up event.
      *
      * @param int $userid
      * @param \stdClass $session
@@ -270,21 +246,7 @@ final class tracker {
         foreach ($session->local_nit_analytics_utm ?? [] as $key => $value) {
             set_user_preference(self::PREF_PREFIX . $key, $value, $userid);
         }
-        set_user_preference(self::PREF_PENDING, 1, $userid);
-    }
-
-    /**
-     * Read and clear the pending sign-up flag of a user (true once, then false).
-     *
-     * @param int $userid
-     * @return bool
-     */
-    public static function take_pending_signup(int $userid): bool {
-        if (!$userid || isguestuser($userid) || !get_user_preferences(self::PREF_PENDING, 0, $userid)) {
-            return false;
-        }
-        unset_user_preference(self::PREF_PENDING, $userid);
-        return true;
+        queue::add($userid, 'sign_up');
     }
 
     /**
@@ -299,90 +261,40 @@ final class tracker {
     }
 
     /**
-     * JavaScript that sets a first-party cookie.
+     * The <head> code: the settings of js/consent.js and the script itself. It names no tracker
+     * address; the script loads the trackers after checking the consent cookie.
      *
-     * @param string $name
-     * @param string $value
-     * @param int $lifetime seconds
-     * @return string
-     */
-    private static function cookie_js(string $name, string $value, int $lifetime): string {
-        global $CFG;
-        $secure = strpos($CFG->wwwroot, 'https://') === 0 ? ';Secure' : '';
-        return 'document.cookie=' . json_encode($name . '=') . '+encodeURIComponent(' . json_encode($value) . ')+'
-            . json_encode(';path=' . self::cookie_path() . ';max-age=' . $lifetime . ';SameSite=Lax' . $secure) . ';';
-    }
-
-    /**
-     * The <head> snippet for the configured trackers, plus pending conversion events.
-     *
-     * @param bool $signup fire the sign-up conversion
-     * @param array[] $purchases pending purchases (see conversions::take_pending)
-     * @param array $session_utm the session's UTM set, kept in the attribution cookie if not there yet
+     * @param array[] $events events to send (see queue::flush), only for a visitor who accepted
+     * @param array $utm the session's UTM set, kept in the attribution cookie if not there yet
      * @param array $cookies normally $_COOKIE
      * @return string
      */
-    public static function head_html(bool $signup, array $purchases = [], array $session_utm = [],
-            array $cookies = []): string {
-        $ga4 = self::id('ga4_id');
-        $gtm = self::id('gtm_id');
-        $pixel = self::id('meta_pixel_id');
-        $html = '';
-
-        if ($gtm !== '') {
-            $html .= "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),"
-                . "event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';"
-                . "j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);"
-                . "})(window,document,'script','dataLayer'," . json_encode($gtm) . ");</script>\n";
-        }
-        if ($ga4 !== '') {
-            $html .= '<script async src="https://www.googletagmanager.com/gtag/js?id=' . s($ga4) . '"></script>' . "\n"
-                . "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-                . "gtag('js',new Date());gtag('config'," . json_encode($ga4) . ");</script>\n";
-        }
-        if ($pixel !== '') {
-            $html .= "<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?"
-                . "n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;"
-                . "n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];"
-                . "s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');"
-                . "fbq('init'," . json_encode($pixel) . ");fbq('track','PageView');</script>\n";
-        }
-
-        $events = [];
-        if ($signup) {
-            if ($gtm !== '') {
-                $events[] = "window.dataLayer=window.dataLayer||[];dataLayer.push({event:'sign_up'});";
-            }
-            if ($ga4 !== '') {
-                $events[] = "gtag('event','sign_up');";
-            }
-            if ($pixel !== '') {
-                $events[] = "fbq('track','CompleteRegistration');";
+    public static function head_html(array $events = [], array $utm = [], array $cookies = []): string {
+        global $CFG;
+        $granted = self::consent_choice($cookies) === 'granted';
+        foreach ($events as $i => $event) {
+            if (isset($event['data']['value'])) {
+                [$value, $currency] = self::meta_money((float) $event['data']['value'], (string) $event['data']['currency']);
+                $events[$i]['meta'] = ['value' => $value, 'currency' => $currency];
             }
         }
-        foreach ($purchases as $p) {
-            $value = round(((int) $p['amount_minor']) / 100, 2);
-            $data = json_encode(['transaction_id' => (string) $p['ref'], 'value' => $value,
-                'currency' => (string) $p['currency']]);
-            if ($gtm !== '') {
-                $events[] = "window.dataLayer=window.dataLayer||[];dataLayer.push({event:'purchase',ecommerce:$data});";
-            }
-            if ($ga4 !== '') {
-                $events[] = "gtag('event','purchase',$data);";
-            }
-            if ($pixel !== '') {
-                [$metavalue, $metacurrency] = self::meta_money($value, (string) $p['currency']);
-                $events[] = "fbq('track','Purchase'," . json_encode(['value' => $metavalue,
-                    'currency' => $metacurrency]) . ',' . json_encode(['eventID' => (string) $p['ref']]) . ');';
-            }
-        }
-        if ($session_utm && empty($cookies[self::UTM_COOKIE])) {
-            $events[] = self::cookie_js(self::UTM_COOKIE, json_encode($session_utm), self::UTM_COOKIE_LIFETIME);
-        }
-        if ($events) {
-            $html .= '<script>' . implode('', $events) . "</script>\n";
-        }
-        return $html;
+        $config = [
+            'gtm' => self::id('gtm_id'),
+            'ga4' => self::id('ga4_id'),
+            'pixel' => self::id('meta_pixel_id'),
+            'cookie' => self::CONSENT_COOKIE,
+            'age' => self::CONSENT_COOKIE_LIFETIME,
+            'path' => self::cookie_path(),
+            'secure' => strpos($CFG->wwwroot, 'https://') === 0,
+            'utmcookie' => self::UTM_COOKIE,
+            'utmage' => self::UTM_COOKIE_LIFETIME,
+            'utm' => $granted && $utm && empty($cookies[self::UTM_COOKIE]) ? json_encode($utm) : '',
+            'events' => $granted ? array_values($events) : [],
+        ];
+        $src = new \moodle_url('/local/nit_analytics/js/consent.js',
+            ['v' => (string) get_config(self::COMPONENT, 'version')]);
+        return '<script>window.nitAnalytics=' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP) . ";</script>\n"
+            . '<script src="' . $src->out() . "\"></script>\n";
     }
 
     /**
@@ -401,43 +313,5 @@ final class tracker {
             return [round($value / $rate, 2), 'USD'];
         }
         return [$value, $currency];
-    }
-
-    /**
-     * The consent banner (bottom of the page). Accept stores the choice and reloads so trackers
-     * load; decline stores the choice and hides the banner.
-     *
-     * @return string
-     */
-    public static function consent_banner_html(): string {
-        $text = s(get_string('consent_text', self::COMPONENT));
-        $accept = s(get_string('consent_accept', self::COMPONENT));
-        $decline = s(get_string('consent_decline', self::COMPONENT));
-        $set = function (string $value): string {
-            return s(self::cookie_js(self::CONSENT_COOKIE, $value, self::CONSENT_COOKIE_LIFETIME));
-        };
-        return '<div id="nit-analytics-consent" role="region" aria-label="' . $text . '" style="position:fixed;'
-            . 'inset-inline:16px;bottom:16px;z-index:10000;max-width:560px;margin-inline:auto;background:#fff;color:#1d2125;'
-            . 'border:1px solid #dee2e6;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:14px 16px;'
-            . 'display:flex;flex-wrap:wrap;gap:10px;align-items:center">'
-            . '<p style="margin:0;flex:1 1 260px;font-size:14px">' . $text . '</p>'
-            . '<button type="button" class="btn btn-outline-secondary btn-sm" onclick="' . $set('denied')
-            . "document.getElementById('nit-analytics-consent').remove();\">" . $decline . '</button>'
-            . '<button type="button" class="btn btn-primary btn-sm" onclick="' . $set('granted')
-            . 'location.reload();">' . $accept . '</button></div>' . "\n";
-    }
-
-    /**
-     * The GTM <noscript> fallback for the top of <body>, or ''.
-     *
-     * @return string
-     */
-    public static function body_html(): string {
-        $gtm = self::id('gtm_id');
-        if ($gtm === '') {
-            return '';
-        }
-        return '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' . s($gtm) . '" height="0" width="0"'
-            . ' style="display:none;visibility:hidden"></iframe></noscript>' . "\n";
     }
 }

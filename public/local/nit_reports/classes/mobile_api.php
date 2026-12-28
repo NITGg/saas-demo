@@ -24,7 +24,7 @@ defined('MOODLE_INTERNAL') || die();
  * (number cards, columns, rows) instead of HTML.
  *
  * Only the "teaching" reports are offered (students, course performance, student
- * results, video watching, own earnings & payouts); the site-wide admin reports
+ * results, video watching, live attendance, own earnings & payouts); the site-wide admin reports
  * stay on the website.
  *
  * @package    local_nit_reports

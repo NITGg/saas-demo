@@ -24,10 +24,12 @@ use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use local_nit_analytics\conversions;
+use local_nit_analytics\queue;
 use local_nit_analytics\tracker;
 
 /**
- * Privacy provider: sign-up attribution (user preferences), recorded purchases (system context),
+ * Privacy provider: sign-up attribution (user preferences), recorded purchases and waiting events
+ * (system context),
  * and the external trackers. Landings hold no personal data.
  *
  * @package    local_nit_analytics
@@ -44,8 +46,13 @@ class provider implements
         foreach (tracker::UTM_KEYS as $key) {
             $collection->add_user_preference(tracker::PREF_PREFIX . $key, 'privacy:metadata:preference:' . $key);
         }
-        $collection->add_user_preference(tracker::PREF_PENDING, 'privacy:metadata:preference:signup_pending');
-        $collection->add_user_preference(conversions::PREF_PENDING, 'privacy:metadata:preference:purchase_pending');
+        $collection->add_user_preference(queue::PREF_LASTTX, 'privacy:metadata:preference:lasttx');
+        $collection->add_database_table(queue::TABLE, [
+            'userid' => 'privacy:metadata:queue:userid',
+            'event' => 'privacy:metadata:queue:event',
+            'data' => 'privacy:metadata:queue:data',
+            'timecreated' => 'privacy:metadata:queue:timecreated',
+        ], 'privacy:metadata:queue');
         $collection->add_database_table(conversions::TABLE, [
             'userid' => 'privacy:metadata:conv:userid',
             'kind' => 'privacy:metadata:conv:kind',
@@ -55,6 +62,7 @@ class provider implements
         ], 'privacy:metadata:conv');
         $collection->add_external_location_link('trackers', [
             'pageurl' => 'privacy:metadata:trackers:pageurl',
+            'events' => 'privacy:metadata:trackers:events',
         ], 'privacy:metadata:trackers');
         return $collection;
     }
@@ -63,8 +71,9 @@ class provider implements
         $list = new contextlist();
         $list->add_from_sql("SELECT ctx.id FROM {context} ctx
                               WHERE ctx.contextlevel = :lvl
-                                AND EXISTS (SELECT 1 FROM {" . conversions::TABLE . "} c WHERE c.userid = :uid)",
-            ['lvl' => CONTEXT_SYSTEM, 'uid' => $userid]);
+                                AND (EXISTS (SELECT 1 FROM {" . conversions::TABLE . "} c WHERE c.userid = :uid)
+                                  OR EXISTS (SELECT 1 FROM {" . queue::TABLE . "} q WHERE q.userid = :uid2))",
+            ['lvl' => CONTEXT_SYSTEM, 'uid' => $userid, 'uid2' => $userid]);
         return $list;
     }
 
@@ -72,7 +81,9 @@ class provider implements
         if ($userlist->get_context()->contextlevel !== CONTEXT_SYSTEM) {
             return;
         }
-        $userlist->add_from_sql('userid', 'SELECT userid FROM {' . conversions::TABLE . '}', []);
+        foreach ([conversions::TABLE, queue::TABLE] as $table) {
+            $userlist->add_from_sql('userid', 'SELECT userid FROM {' . $table . '}', []);
+        }
     }
 
     public static function export_user_data(approved_contextlist $contextlist) {
@@ -87,9 +98,13 @@ class provider implements
                 $rows[] = ['kind' => $r->kind, 'amount' => number_format($r->amount_minor / 100, 2) . ' ' . $r->currency,
                     'time' => transform::datetime($r->timecreated)];
             }
-            if ($rows) {
+            $waiting = [];
+            foreach ($DB->get_records(queue::TABLE, ['userid' => $userid], 'id') as $r) {
+                $waiting[] = ['event' => $r->event, 'data' => $r->data, 'time' => transform::datetime($r->timecreated)];
+            }
+            if ($rows || $waiting) {
                 writer::with_context($context)->export_data([get_string('pluginname', 'local_nit_analytics')],
-                    (object) ['purchases' => $rows]);
+                    (object) ['purchases' => $rows, 'waitingevents' => $waiting]);
             }
         }
     }
@@ -98,6 +113,7 @@ class provider implements
         global $DB;
         if ($context->contextlevel === CONTEXT_SYSTEM) {
             $DB->delete_records(conversions::TABLE);
+            $DB->delete_records(queue::TABLE);
         }
     }
 
@@ -106,6 +122,7 @@ class provider implements
         foreach ($contextlist->get_contexts() as $context) {
             if ($context->contextlevel === CONTEXT_SYSTEM) {
                 $DB->delete_records(conversions::TABLE, ['userid' => (int) $contextlist->get_user()->id]);
+                $DB->delete_records(queue::TABLE, ['userid' => (int) $contextlist->get_user()->id]);
             }
         }
     }
@@ -117,6 +134,7 @@ class provider implements
         }
         [$in, $params] = $DB->get_in_or_equal($userlist->get_userids(), SQL_PARAMS_NAMED);
         $DB->delete_records_select(conversions::TABLE, "userid $in", $params);
+        $DB->delete_records_select(queue::TABLE, "userid $in", $params);
     }
 
     /**
@@ -133,10 +151,10 @@ class provider implements
                     get_string('privacy:metadata:preference:' . $key, 'local_nit_analytics'));
             }
         }
-        $pending = get_user_preferences(tracker::PREF_PENDING, null, $userid);
-        if ($pending !== null) {
-            writer::export_user_preference('local_nit_analytics', tracker::PREF_PENDING, transform::yesno($pending),
-                get_string('privacy:metadata:preference:signup_pending', 'local_nit_analytics'));
+        $lasttx = get_user_preferences(queue::PREF_LASTTX, null, $userid);
+        if ($lasttx !== null) {
+            writer::export_user_preference('local_nit_analytics', queue::PREF_LASTTX, $lasttx,
+                get_string('privacy:metadata:preference:lasttx', 'local_nit_analytics'));
         }
     }
 }

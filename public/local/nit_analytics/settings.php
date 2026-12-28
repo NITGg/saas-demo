@@ -27,16 +27,19 @@ defined('MOODLE_INTERNAL') || die();
 if ($hassiteconfig) {
     $settings = new admin_settingpage('local_nit_analytics', get_string('pluginname', 'local_nit_analytics'));
     if ($ADMIN->fulltree) {
-        foreach (['ga4_id', 'gtm_id', 'meta_pixel_id'] as $key) {
+        // The same formats as tracker::ID_PATTERNS, or empty (admin settings take no regex flags).
+        foreach ([
+            'gtm_id' => '/^([Gg][Tt][Mm]-[A-Za-z0-9]{4,12})?$/',
+            'ga4_id' => '/^([Gg]-[A-Za-z0-9]{4,20})?$/',
+            'meta_pixel_id' => '/^([0-9]{6,20})?$/',
+        ] as $key => $pattern) {
             $settings->add(new admin_setting_configtext('local_nit_analytics/' . $key,
                 get_string($key, 'local_nit_analytics'), get_string($key . '_desc', 'local_nit_analytics'),
-                '', PARAM_ALPHANUMEXT, 24));
+                '', $pattern, 24));
         }
         $settings->add(new admin_setting_configtext('local_nit_analytics/egp_per_usd',
             get_string('egp_per_usd', 'local_nit_analytics'), get_string('egp_per_usd_desc', 'local_nit_analytics'),
             '50', PARAM_FLOAT, 8));
-        $settings->add(new admin_setting_configcheckbox('local_nit_analytics/requireconsent',
-            get_string('requireconsent', 'local_nit_analytics'), get_string('requireconsent_desc', 'local_nit_analytics'), 1));
         $settings->add(new admin_setting_configcheckbox('local_nit_analytics/trackadmins',
             get_string('trackadmins', 'local_nit_analytics'), get_string('trackadmins_desc', 'local_nit_analytics'), 0));
     }

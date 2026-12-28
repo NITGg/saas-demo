@@ -68,6 +68,23 @@ class data {
     }
 
     /**
+     * Condition on {user} u: a student account — confirmed, not deleted, and not the guest, a
+     * teacher, a manager or an admin (with or without a course).
+     *
+     * @return array{0:string, 1:array}
+     */
+    public static function student_accounts_sql(): array {
+        global $DB, $CFG;
+        $staff = array_merge(self::teacher_roles(), array_map('intval', array_keys(get_archetype_roles('manager'))));
+        [$ssql, $params] = $DB->get_in_or_equal($staff ?: [0], SQL_PARAMS_NAMED, 'stf');
+        [$asql, $aparams] = $DB->get_in_or_equal(array_map('intval', explode(',', $CFG->siteadmins)), SQL_PARAMS_NAMED,
+            'adm', false);
+        return ["u.deleted = 0 AND u.confirmed = 1 AND u.id <> :guest AND u.id $asql
+                 AND NOT EXISTS (SELECT 1 FROM {role_assignments} sra WHERE sra.userid = u.id AND sra.roleid $ssql)",
+            $params + $aparams + ['guest' => (int) $CFG->siteguest]];
+    }
+
+    /**
      * SQL: the user holds an active enrolment in the course (not suspended, not ended).
      *
      * @param string $user user id column

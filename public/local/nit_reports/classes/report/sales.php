@@ -35,10 +35,10 @@ use local_nit_reports\scope;
 class sales extends base {
 
     /** Statuses that count as revenue. */
-    private const PAID = ['completed', 'partially_refunded'];
+    public const PAID = ['completed', 'partially_refunded'];
 
     /** LIKE pattern of a wallet top-up payment (local_payments metadata item_type). */
-    private const TOPUP_LIKE = '%"item\_type":"wallet\_topup"%';
+    public const TOPUP_LIKE = '%"item\_type":"wallet\_topup"%';
 
     /** The currency of wallet balances (amounts in piastres, see data::minor()). */
     private const WALLET_CURRENCY = 'EGP';
@@ -216,7 +216,7 @@ class sales extends base {
         }
         [$period, $params] = $this->f->period_sql('wt.timecreated', 'wp');
         $where = ["(wt.kind = 'purchase'
-                    OR (wt.kind IN ('adjustment') AND wt.purchaseid > 0 AND wt.amount_minor > 0)) /* RED-CHECK */", $period];
+                    OR (wt.kind IN ('adjustment', 'refund') AND wt.purchaseid > 0 AND wt.amount_minor > 0))", $period];
         if ($this->f->courseid) {
             $where[] = "((wt.itemtype = 'course' AND wt.itemid = :wcourse)
                         OR (wt.itemtype = 'cm' AND wt.itemid IN (SELECT cm.id FROM {course_modules} cm WHERE cm.course = :wcourse2)))";

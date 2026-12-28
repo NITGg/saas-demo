@@ -29,6 +29,7 @@ final class conversions_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        set_config('gtm_id', 'GTM-ABCD12', 'local_nit_analytics'); // Events are queued only when a tracker is set.
     }
 
     /**
@@ -60,13 +61,29 @@ final class conversions_test extends \advanced_testcase {
      */
     public function test_browser_event_only_for_buyer_and_once(): void {
         $uid = (int) $this->getDataGenerator()->create_user()->id;
+        queue::flush($uid, false); // The sign-up.
+        $this->setAdminUser();
         conversions::record_purchase($uid, 'flex', 50000, 'EGP', '1', false); // Admin assigned.
-        $this->assertSame([], conversions::take_pending($uid));
+        $this->assertSame([], queue::flush($uid, true));
 
         conversions::record_purchase($uid, 'flex', 50000, 'EGP', '2', true);
-        $pending = conversions::take_pending($uid);
-        $this->assertSame([['ref' => 'flex-2', 'amount_minor' => 50000, 'currency' => 'EGP']], $pending);
-        $this->assertSame([], conversions::take_pending($uid), 'handed out once');
+        conversions::record_purchase($uid, 'flex', 50000, 'EGP', '2', true); // The webhook, after the return page.
+        $this->assertSame([['event' => 'purchase', 'key' => 'flex-2', 'data' => ['transaction_id' => 'flex-2',
+            'value' => 500, 'currency' => 'EGP']]], queue::flush($uid, true));
+        $this->assertSame([], queue::flush($uid, true), 'handed out once');
+    }
+
+    /**
+     * A gateway webhook has no signed-in user: the purchase is still the buyer's own.
+     *
+     * @return void
+     */
+    public function test_webhook_purchase_reaches_the_buyer(): void {
+        $uid = (int) $this->getDataGenerator()->create_user()->id;
+        queue::flush($uid, false); // The sign-up.
+        $this->setUser(null);
+        conversions::record_purchase_major($uid, 'subscription', 200, 'EGP', '9');
+        $this->assertSame(['purchase'], array_column(queue::flush($uid, true), 'event'));
     }
 
     /**
@@ -77,14 +94,15 @@ final class conversions_test extends \advanced_testcase {
     public function test_major_helper_uses_current_user(): void {
         global $DB;
         $buyer = $this->getDataGenerator()->create_user();
+        queue::flush((int) $buyer->id, false); // The sign-up.
         $this->setUser($buyer);
         conversions::record_purchase_major((int) $buyer->id, 'subscription', 199.99, 'EGP', '5');
         $this->assertSame(19999, (int) $DB->get_field(conversions::TABLE, 'amount_minor', ['ref' => '5']));
-        $this->assertCount(1, conversions::take_pending((int) $buyer->id));
+        $this->assertSame(['purchase'], array_column(queue::flush((int) $buyer->id, true), 'event'));
 
         $this->setAdminUser();
         conversions::record_purchase_major((int) $buyer->id, 'subscription', 50, 'EGP', '6');
-        $this->assertSame([], conversions::take_pending((int) $buyer->id), 'admin acting for the buyer: no event');
+        $this->assertSame([], queue::flush((int) $buyer->id, true), 'admin acting for the buyer: no event');
     }
 
     /**
@@ -131,6 +149,7 @@ final class conversions_test extends \advanced_testcase {
         $student = $gen->create_user();
         \local_nit_finance\local\wallets::move(\local_nit_finance\local\wallets::STUDENT, (int) $student->id, 8000,
             \local_nit_finance\local\wallets::KIND_TOPUP);
+        queue::flush((int) $student->id, false); // The sign-up.
         $this->setUser($student);
 
         \local_nit_finance\local\purchases::buy_with_wallet((int) $student->id, (int) $page->cmid);
@@ -138,7 +157,7 @@ final class conversions_test extends \advanced_testcase {
         $row = $DB->get_record(conversions::TABLE, ['kind' => 'course', 'userid' => $student->id]);
         $this->assertNotFalse($row, 'a wallet purchase should be a conversion');
         $this->assertSame(5000, (int) $row->amount_minor);
-        $this->assertCount(1, conversions::take_pending((int) $student->id));
+        $this->assertSame(['purchase'], array_column(queue::flush((int) $student->id, true), 'event'));
     }
 
     /**
@@ -155,12 +174,13 @@ final class conversions_test extends \advanced_testcase {
         $packageid = \local_nit_flex\api\packages::create((object) [
             'name' => 'Flex10', 'flex_count' => 10, 'price_minor' => 100000, 'expiration_days' => 0,
         ]);
+        queue::flush((int) $student->id, false); // The sign-up.
         $this->setUser($student);
         \local_nit_flex\api\purchase::fulfil((int) $student->id, $packageid);
 
         $row = $DB->get_record(conversions::TABLE, ['kind' => 'flex', 'userid' => $student->id]);
         $this->assertNotFalse($row, 'a Flex purchase should be a conversion');
         $this->assertSame(100000, (int) $row->amount_minor);
-        $this->assertCount(1, conversions::take_pending((int) $student->id));
+        $this->assertSame(['purchase'], array_column(queue::flush((int) $student->id, true), 'event'));
     }
 }

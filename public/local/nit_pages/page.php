@@ -34,6 +34,7 @@ require_once($CFG->libdir . '/filelib.php');
 
 use local_nit_pages\page_manager;
 use local_nit_pages\article_manager;
+use local_nit_pages\seo;
 
 global $CFG, $DB, $PAGE, $OUTPUT, $USER, $SITE;
 
@@ -55,11 +56,8 @@ if (!$page) {
 
 $context = \context_system::instance();
 
-// Check language.
-$reqlang = optional_param('lang', '', PARAM_ALPHA);
-if ($reqlang === 'ar' || $reqlang === 'en') {
-    force_current_language($reqlang);
-}
+// The language. Moodle itself reads ?lang= on every request; forcing it here as well would
+// pin the visitor's session to it, and the language menu would stop working for them.
 $currlang = current_language();
 $isar = (strpos($currlang, 'ar') === 0);
 
@@ -123,14 +121,15 @@ if ($edittoggle !== -1 && $isadmin) {
 }
 
 // SEO meta tags.
-$canonicalurl = (new \moodle_url('/local/nit_pages/page.php', ['p' => ($isar ? $page->slug_ar : $page->slug_en)]))->out(false);
+$seourls = seo::page_urls($page);
+$canonicalurl = seo::canonical($seourls, $isar ? 'ar' : 'en');
 $shareimage = !empty($page->share_image) ? $page->share_image : ($OUTPUT->get_logo_url() ? $OUTPUT->get_logo_url()->out(false) : '');
 
-$seometa = '<link rel="canonical" href="' . s($canonicalurl) . '">' . "\n";
+$seometa = seo::head_links($seourls, $isar ? 'ar' : 'en');
 $seometa .= '<meta property="og:type" content="website">' . "\n";
 $seometa .= '<meta property="og:title" content="' . s($title) . '">' . "\n";
 $seometa .= '<meta property="og:url" content="' . s($canonicalurl) . '">' . "\n";
-if ($seodesc !== '') {
+if ((string) $seodesc !== '') {
     $seometa .= '<meta name="description" content="' . s($seodesc) . '">' . "\n";
     $seometa .= '<meta property="og:description" content="' . s($seodesc) . '">' . "\n";
 }

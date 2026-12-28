@@ -32,6 +32,8 @@ class registry {
         report\courses::class,
         report\student_results::class,
         report\videos::class,
+        report\attendance::class,
+        report\funnel::class,
         report\sales::class,
         report\subscriptions::class,
         report\packages::class,

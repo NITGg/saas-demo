@@ -52,12 +52,17 @@ class hubspot {
         $course = format_string(get_course($lead->courseid)->fullname, true,
             ['context' => \context_course::instance($lead->courseid)]);
 
+        // Off until its name is set: HubSpot refuses a deal with a property it does not have.
+        $source = (string) get_config('local_nit_leads', 'hubspotsource');
+        $stage = $lead->timecheckout ? 'checkout' : 'viewed';
+
         $dealid = self::create_deal(
             self::contact($user),
             fullname($user) . ' - ' . $course,
             self::STAGE_LEAD,
-            get_string('stage_' . ($lead->timecheckout ? 'checkout' : 'viewed'), 'local_nit_leads') . "\n"
-                . (new \moodle_url('/local/academy/course.php', ['id' => $lead->courseid]))->out(false)
+            get_string('stage_' . $stage, 'local_nit_leads') . "\n"
+                . (new \moodle_url('/local/academy/course.php', ['id' => $lead->courseid]))->out(false),
+            $source === '' ? [] : [$source => 'Moodle - ' . $stage]
         );
         $DB->set_field(leads::TABLE, 'hubspotdeal', $dealid, ['id' => $lead->id]);
         return $dealid;
@@ -87,13 +92,15 @@ class hubspot {
      * @param string $name
      * @param string $stage label of the stage
      * @param string $description
+     * @param array $properties more HubSpot properties; they must exist there
      * @return string deal id
      */
-    public static function create_deal(string $contactid, string $name, string $stage, string $description = ''): string {
+    public static function create_deal(string $contactid, string $name, string $stage, string $description = '',
+            array $properties = []): string {
         [$pipelineid, $stageid] = self::stage($stage);
         $deal = self::call('POST', '/crm/v3/objects/deals', [
             'properties' => ['dealname' => $name, 'pipeline' => $pipelineid, 'dealstage' => $stageid,
-                'description' => $description],
+                'description' => $description] + $properties,
             'associations' => [[
                 'to' => ['id' => $contactid],
                 'types' => [['associationCategory' => 'HUBSPOT_DEFINED', 'associationTypeId' => self::DEAL_TO_CONTACT]],

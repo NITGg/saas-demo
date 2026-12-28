@@ -114,6 +114,25 @@ final class hubspot_test extends \advanced_testcase {
         $this->assertSame('900', $DB->get_field(leads::TABLE, 'hubspotdeal', ['id' => $this->leadid]));
     }
 
+    public function test_the_source_tells_how_far_the_learner_got(): void {
+        global $DB;
+        set_config('hubspotsource', 'moodle_source', 'local_nit_leads');
+        $this->answers(...self::good(), ...self::good());
+        send_to_hubspot::execute($this->leadid);
+        $this->assertSame('Moodle - viewed', $this->body(3)['properties']['moodle_source']);
+        $this->assertSame('Ahmed Ali - Arabic A1', $this->body(3)['properties']['dealname']);
+
+        $DB->update_record(leads::TABLE, (object) ['id' => $this->leadid, 'timecheckout' => time(), 'hubspotdeal' => null]);
+        send_to_hubspot::execute($this->leadid);
+        $this->assertSame('Moodle - checkout', $this->body(7)['properties']['moodle_source']);
+    }
+
+    public function test_no_source_is_sent_until_its_property_is_named(): void {
+        $this->answers(...self::good());
+        send_to_hubspot::execute($this->leadid);
+        $this->assertSame(['dealname', 'pipeline', 'dealstage', 'description'], array_keys($this->body(3)['properties']));
+    }
+
     public function test_without_a_lead_stage_the_first_one_is_used(): void {
         $this->answers(...self::good('Something else'));
         send_to_hubspot::execute($this->leadid);

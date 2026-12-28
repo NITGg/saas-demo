@@ -26,8 +26,8 @@ namespace local_nit_reports;
  */
 final class mobile_api_test extends \advanced_testcase {
 
-    /** The five teaching reports. */
-    const TEACHING = ['students', 'courses', 'student_results', 'videos', 'teacher_dues'];
+    /** The teaching reports. */
+    const TEACHING = ['students', 'courses', 'student_results', 'videos', 'attendance', 'teacher_dues'];
 
     public function test_teacher_gets_only_the_teaching_reports(): void {
         $this->resetAfterTest();

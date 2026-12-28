@@ -1,0 +1,18 @@
+{
+  "name": "CRM: learner registered",
+  "description": "{\"text\":\"<p>Adds the learner to HubSpot, with a deal in the lead stage.</p>\",\"format\":\"1\"}",
+  "event": "\\core\\event\\user_created",
+  "steps": {
+    "1": {
+      "id": "1",
+      "name": "Tell HubSpot",
+      "description": "Tell HubSpot",
+      "type": "actions",
+      "stepclass": "\\tool_trigger\\steps\\actions\\webservice_action_step",
+      "data": "{\"functionname\":\"local_nit_crm_event\",\"username\":\"\",\"params\":\"{\\n    \\\"event\\\": \\\"registered\\\",\\n    \\\"userid\\\": {relateduserid}\\n}\",\"stepdesc\":\"Webservice Function\",\"typedesc\":\"Action\"}",
+      "steporder": "0"
+    }
+  },
+  "moodleversion": "2026042001",
+  "pluginversion": "2024111903"
+}

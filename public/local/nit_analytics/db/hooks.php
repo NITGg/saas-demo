@@ -26,12 +26,12 @@ defined('MOODLE_INTERNAL') || die();
 
 $callbacks = [
     [
-        // UTM capture + GA4 / GTM / Meta Pixel snippets in <head>.
+        // UTM capture + the consent script (loads GTM / GA4 / Meta Pixel after consent) in <head>.
         'hook'     => \core\hook\output\before_standard_head_html_generation::class,
         'callback' => \local_nit_analytics\local\hook_callbacks::class . '::before_standard_head_html_generation',
     ],
     [
-        // Consent banner (until answered), else the GTM <noscript> fallback.
+        // Cookie banner and the "Cookie settings" button.
         'hook'     => \core\hook\output\before_standard_top_of_body_html_generation::class,
         'callback' => \local_nit_analytics\local\hook_callbacks::class . '::before_standard_top_of_body_html_generation',
     ],

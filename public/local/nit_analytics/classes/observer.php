@@ -47,4 +47,33 @@ final class observer {
             debugging('local_nit_analytics: could not record sign-up: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
     }
+
+    /**
+     * A learner completed an activity (a lesson). A state a teacher set for them, and a failed
+     * attempt, do not count.
+     *
+     * @param \core\event\course_module_completion_updated $event
+     * @return void
+     */
+    public static function lesson_completed(\core\event\course_module_completion_updated $event): void {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        $state = (int) ($event->other['completionstate'] ?? COMPLETION_INCOMPLETE);
+        if (!in_array($state, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS], true) || !empty($event->other['overrideby'])
+                || !tracker::configured()) {
+            return;
+        }
+        try {
+            $cm = get_coursemodule_from_id('', (int) $event->contextinstanceid);
+            if ($cm) {
+                queue::add((int) $event->relateduserid, 'lesson_complete', (string) $cm->id, [
+                    'lesson_id' => (int) $cm->id,
+                    'lesson_name' => format_string($cm->name, true, ['context' => $event->get_context(), 'escape' => false]),
+                    'course_id' => (int) $cm->course,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            debugging('local_nit_analytics: could not record lesson: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
 }
