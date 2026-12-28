@@ -352,4 +352,45 @@ JS;
 
         $PAGE->requires->js_amd_inline($js);
     }
+
+    /**
+     * Let Event Trigger (tool_trigger) open its pop-ups: "Add workflow step" and "Import a workflow".
+     *
+     * Its JavaScript still loads core/modal_factory, which Moodle 5.2 no longer has, so its buttons
+     * did nothing. This gives its two pages the one call they use. It switches itself off on a Moodle
+     * that has the module; remove it once the plugin no longer asks for it.
+     *
+     * @param before_standard_top_of_body_html_generation $hook the output hook
+     * @return void
+     */
+    public static function add_tool_trigger_modals(before_standard_top_of_body_html_generation $hook): void {
+        global $CFG, $PAGE;
+
+        if (!isset($PAGE) || !$PAGE->has_set_url()
+                || !preg_match('~/admin/tool/trigger/(edit|manage)\.php$~', $PAGE->url->get_path())
+                || file_exists($CFG->dirroot . '/lib/amd/src/modal_factory.js')) {
+            return;
+        }
+
+        $PAGE->requires->js_amd_inline(<<<'JS'
+define('core/modal_factory', ['jquery', 'core/modal_save_cancel'], function($, ModalSaveCancel) {
+    var Modal = ModalSaveCancel.default || ModalSaveCancel;
+    return {
+        types: {SAVE_CANCEL: Modal.TYPE},
+        create: function(config, trigger) {
+            var ready = $.Deferred();
+            Modal.create({title: config.title, body: config.body, large: config.large}).then(function(modal) {
+                $(trigger).on('click', function(e) {
+                    e.preventDefault();
+                    modal.show();
+                });
+                ready.resolve(modal);
+                return modal;
+            }).catch(ready.reject);
+            return ready.promise();
+        }
+    };
+});
+JS);
+    }
 }
