@@ -27,7 +27,7 @@
       "description": "Welcome email",
       "type": "actions",
       "stepclass": "\\tool_trigger\\steps\\actions\\email_action_step",
-      "data": "{\"emailto\":\"{user_email}\",\"emailsubject\":\"أهلًا بك في IH Cairo · Welcome\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>أهلًا {user_firstname}!</p><p>تم تسجيلك في الدورة <b>{course_shortname}</b>. ادخل إلى الموقع وابدأ الدرس الأول.</p></div><hr><div dir=\\\"ltr\\\" style=\\\"text-align:left\\\"><p>Hi {user_firstname},</p><p>You are now enrolled in <b>{course_shortname}</b>. Sign in and start lesson 1.</p></div>\",\"emailcontent_editor[format]\":\"1\"}",
+      "data": "{\"emailto\":\"{user_email}\",\"emailsubject\":\"أهلًا بك في IH Cairo · Welcome\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>أهلًا {user_firstname}!</p><p>تم تسجيلك في الدورة <span style=\\\"font-weight:bold\\\">{course_shortname}</span>. ادخل إلى الموقع وابدأ الدرس الأول.</p></div><hr><div dir=\\\"ltr\\\" style=\\\"text-align:left\\\"><p>Hi {user_firstname},</p><p>You are now enrolled in <span style=\\\"font-weight:bold\\\">{course_shortname}</span>. Sign in and start lesson 1.</p></div>\",\"emailcontent_editor[format]\":\"1\"}",
       "steporder": "2"
     }
   },

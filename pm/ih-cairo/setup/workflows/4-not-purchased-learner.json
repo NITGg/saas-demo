@@ -1,0 +1,27 @@
+{
+  "name": "Lead: ask the learner",
+  "description": "{\"text\":\"<p>Asks a learner who showed interest in a course why they did not buy it. Carries a link to stop these messages.</p>\",\"format\":\"1\"}",
+  "event": "\\local_nit_leads\\event\\course_not_purchased",
+  "steps": {
+    "1": {
+      "id": "1",
+      "name": "User lookup",
+      "description": "User lookup",
+      "type": "lookups",
+      "stepclass": "\\tool_trigger\\steps\\lookups\\user_lookup_step",
+      "data": "{\"useridfield\":\"relateduserid\",\"nodeleted\":\"1\",\"outputprefix\":\"user_\",\"stepdesc\":\"User lookup\",\"typedesc\":\"Lookup\"}",
+      "steporder": "0"
+    },
+    "2": {
+      "id": "2",
+      "name": "Lead: ask the learner",
+      "description": "Lead: ask the learner",
+      "type": "actions",
+      "stepclass": "\\tool_trigger\\steps\\actions\\email_action_step",
+      "data": "{\"emailto\":\"{user_email}\",\"emailsubject\":\"لسه مهتم بـ {other_coursename}؟ · Still interested?\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>أهلًا {user_firstname}!</p><p>لاحظنا اهتمامك بكورس <span style=\\\"font-weight:bold\\\">{other_coursename}</span>، ولم تشترك بعد. هل السبب السعر، أم المواعيد، أم أنك غير متأكد من مستواك؟ يسعدنا أن نساعدك.</p><p><a href=\\\"{other_courseurl}\\\">العودة إلى الكورس</a> · <a href=\\\"{wwwroot}/user/contactsitesupport.php\\\">تواصل معنا</a></p></div><hr><div dir=\\\"ltr\\\" style=\\\"text-align:left\\\"><p>Hi {user_firstname},</p><p>You showed interest in <span style=\\\"font-weight:bold\\\">{other_coursename}</span> but have not joined yet. Is it the price, the schedule, or are you unsure of your level? We are happy to help.</p><p><a href=\\\"{other_courseurl}\\\">Back to the course</a> · <a href=\\\"{wwwroot}/user/contactsitesupport.php\\\">Contact us</a></p></div><p style=\\\"font-size:12px;color:#666\\\"><a href=\\\"{other_stopurl}\\\">إيقاف هذه الرسائل · Stop these messages</a></p>\",\"emailcontent_editor[format]\":\"1\"}",
+      "steporder": "1"
+    }
+  },
+  "moodleversion": "2026042001",
+  "pluginversion": "2024111903"
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Lead: tell the management",
+  "description": "{\"text\":\"<p>Emails the management when a learner showed interest in a course and did not buy it.</p>\",\"format\":\"1\"}",
+  "event": "\\local_nit_leads\\event\\course_not_purchased",
+  "steps": {
+    "1": {
+      "id": "1",
+      "name": "User lookup",
+      "description": "User lookup",
+      "type": "lookups",
+      "stepclass": "\\tool_trigger\\steps\\lookups\\user_lookup_step",
+      "data": "{\"useridfield\":\"relateduserid\",\"nodeleted\":\"1\",\"outputprefix\":\"user_\",\"stepdesc\":\"User lookup\",\"typedesc\":\"Lookup\"}",
+      "steporder": "0"
+    },
+    "2": {
+      "id": "2",
+      "name": "Lead: tell the management",
+      "description": "Lead: tell the management",
+      "type": "actions",
+      "stepclass": "\\tool_trigger\\steps\\actions\\email_action_step",
+      "data": "{\"emailto\":\"MANAGER_EMAIL\",\"emailsubject\":\"متابعة عميل: {user_fullname} · {other_coursename}\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>عميل مهتم ولم يشترِ. برجاء التواصل معه.</p><ul><li>الاسم: <span style=\\\"font-weight:bold\\\">{user_fullname}</span></li><li>الإيميل: <a href=\\\"mailto:{user_email}\\\">{user_email}</a></li><li>الكورس: {other_coursename}</li><li>وصل إلى: {other_stagetext}</li></ul><p><a href=\\\"{wwwroot}/user/profile.php?id={relateduserid}\\\">صفحة العميل</a></p></div>\",\"emailcontent_editor[format]\":\"1\"}",
+      "steporder": "1"
+    }
+  },
+  "moodleversion": "2026042001",
+  "pluginversion": "2024111903"
+}

@@ -1,10 +1,12 @@
 <?php
-// Adds the two email workflows of setup/workflows/ to Event Trigger (tool_trigger) and switches them on.
-// Safe to re-run: a workflow with the same name is left alone.
+// Adds the email workflows of setup/workflows/ to Event Trigger (tool_trigger) and switches them on.
+// Safe to re-run: a workflow that is there already only gets its text updated.
 //
-//   php pm/ih-cairo/setup/tool-trigger.php [--sheet=https://script.google.com/macros/s/.../exec]
+//   php pm/ih-cairo/setup/tool-trigger.php [--manager=EMAIL] [--sheet=https://script.google.com/macros/s/.../exec]
 //
-// --sheet adds a third workflow that sends each enrolment to that web app (setup/google-sheet/enrolments.gs).
+// --manager is who hears about learners who did not buy (default: the main admin's address). Give
+// it again to change it. These two workflows also need the plugin local_nit_leads switched on.
+// --sheet adds a workflow that sends each enrolment to that web app (setup/google-sheet/enrolments.gs).
 // It is a workflow of its own, so a failed send is retried without emailing the learner again. Running it
 // with another address replaces the old one. The address is a secret: never commit it.
 //
@@ -15,13 +17,32 @@ define('CLI_SCRIPT', true);
 require(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
 
-[$options] = cli_get_params(['sheet' => '']);
+[$options] = cli_get_params(['sheet' => '', 'manager' => '']);
 
+if ($options['manager'] !== '' && !validate_email($options['manager'])) {
+    cli_error('--manager must be an email address');
+}
 \core\session\manager::set_user(get_admin());
 foreach (glob(__DIR__ . '/workflows/*.json') as $file) {
-    $data = \tool_trigger\workflow_process::import_prep(file_get_contents($file));
-    if ($DB->record_exists('tool_trigger_workflows', ['name' => $data->workflowname])) {
-        cli_writeln('= already there: ' . $data->workflowname);
+    $json = file_get_contents($file);
+    $data = \tool_trigger\workflow_process::import_prep(
+        str_replace('MANAGER_EMAIL', $options['manager'] ?: get_admin()->email, $json));
+    $workflowid = $DB->get_field('tool_trigger_workflows', 'id', ['name' => $data->workflowname]);
+    if ($workflowid) {
+        // Never delete and add again: the plugin would run the new copy on every stored event, and email everyone twice.
+        $changed = 0;
+        if ($options['manager'] || !str_contains($json, 'MANAGER_EMAIL')) {
+            foreach (json_decode($json, true)['steps'] as $step) {
+                $new = str_replace('MANAGER_EMAIL', $options['manager'], $step['data']);
+                $where = ['workflowid' => $workflowid, 'steporder' => $step['steporder'], 'stepclass' => $step['stepclass']];
+                $old = $DB->get_record('tool_trigger_steps', $where, 'id, data', MUST_EXIST);
+                if (json_decode($old->data, true) != json_decode($new, true)) {
+                    $DB->set_field('tool_trigger_steps', 'data', $new, ['id' => $old->id]);
+                    $changed++;
+                }
+            }
+        }
+        cli_writeln(($changed ? '~ text updated: ' : '= already there: ') . $data->workflowname);
         continue;
     }
     $data->workflowactive = 1;

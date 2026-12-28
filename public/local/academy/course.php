@@ -53,6 +53,8 @@ if (!$visitor && is_enrolled($context, null, '', true)) {
     // An enrolled learner: the usual course entry (last access, "course viewed").
     require_login($course, false);
     course_view($context);
+} else if (class_exists(\local_nit_leads\leads::class)) {
+    \local_nit_leads\leads::viewed($course);
 }
 
 $PAGE->set_course($course);

@@ -1,0 +1,47 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * English strings.
+ *
+ * @package    local_nit_leads
+ * @copyright  2026 NIT
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['delay'] = 'Waiting time';
+$string['delay_desc'] = 'How long after the last look, or the last unpaid checkout, a learner counts as not having bought the course.';
+$string['enabled'] = 'Follow interest in courses';
+$string['enabled_desc'] = 'Notes which signed-in learners look at a course page or begin to pay. If they do not buy, the event "Interested, did not buy" is fired once per learner and course. The messages themselves are set up in Event Trigger or MoodleConnect.';
+$string['event_course_not_purchased'] = 'Interested, did not buy';
+$string['pluginname'] = 'Course leads';
+$string['privacy:metadata'] = 'Courses a learner looked at or began to pay for, without buying them yet.';
+$string['privacy:metadata:courseid'] = 'The course';
+$string['privacy:metadata:stop'] = 'Whether the learner asked not to receive follow-up messages about courses.';
+$string['privacy:metadata:timecheckout'] = 'When the learner last began a payment they did not finish';
+$string['privacy:metadata:timesent'] = 'When the interest was reported for follow-up';
+$string['privacy:metadata:timeviewed'] = 'When the learner last looked at the course page';
+$string['privacy:metadata:userid'] = 'The learner';
+$string['stage_checkout'] = 'Began to pay and did not finish';
+$string['stage_viewed'] = 'Looked at the course page';
+$string['stop_button'] = 'Stop these messages';
+$string['stop_done'] = 'Done. We will not send you follow-up messages about courses.';
+$string['stop_invalid'] = 'This link is not valid.';
+$string['stop_text'] = 'You will no longer receive messages about courses you looked at. Messages about courses you study are not affected.';
+$string['stop_title'] = 'Follow-up messages';
+$string['task_find_leads'] = 'Find learners who did not buy a course';

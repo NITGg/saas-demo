@@ -27,7 +27,7 @@
       "description": "Congratulations email",
       "type": "actions",
       "stepclass": "\\tool_trigger\\steps\\actions\\email_action_step",
-      "data": "{\"emailto\":\"{user_email}\",\"emailsubject\":\"مبروك! أتممت الدورة · Course completed\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>مبروك {user_firstname}!</p><p>أتممت الدورة <b>{course_shortname}</b>. يمكنك تنزيل شهادتك من صفحة الدورة.</p></div><hr><div dir=\\\"ltr\\\" style=\\\"text-align:left\\\"><p>Congratulations {user_firstname}!</p><p>You have completed <b>{course_shortname}</b>. You can download your certificate from the course page.</p></div>\",\"emailcontent_editor[format]\":\"1\"}",
+      "data": "{\"emailto\":\"{user_email}\",\"emailsubject\":\"مبروك! أتممت الدورة · Course completed\",\"stepdesc\":\"Email\",\"typedesc\":\"Action\",\"emailcontent_editor[text]\":\"<div dir=\\\"rtl\\\" style=\\\"text-align:right\\\"><p>مبروك {user_firstname}!</p><p>أتممت الدورة <span style=\\\"font-weight:bold\\\">{course_shortname}</span>. يمكنك تنزيل شهادتك من صفحة الدورة.</p></div><hr><div dir=\\\"ltr\\\" style=\\\"text-align:left\\\"><p>Congratulations {user_firstname}!</p><p>You have completed <span style=\\\"font-weight:bold\\\">{course_shortname}</span>. You can download your certificate from the course page.</p></div>\",\"emailcontent_editor[format]\":\"1\"}",
       "steporder": "2"
     }
   },
