@@ -98,10 +98,9 @@ final class turn {
         $kept = bodies::kept($conv);
 
         $system = prompt::system($conv->mode, format_string($SITE->fullname));
-        $volatile = prompt::volatile($now, $conv->lang, $conv->userid > 0, $page, $conv->channel);
-        if ($courseid) {
-            $volatile .= "\n" . prompt::learner(learner::profile((int) $conv->userid, $courseid, $conv->lang));
-        }
+        $volatile = $courseid
+            ? prompt::learner($now, learner::profile((int) $conv->userid, $courseid, $conv->lang))
+            : prompt::volatile($now, $conv->lang, $conv->userid > 0, $page, $conv->channel);
         $defs = $this->tools->definitions($conv->mode, $conv->channel);
         $messages = self::history($convid);
 
@@ -167,6 +166,9 @@ final class turn {
                 break;
             }
             if (!$res->toolcalls) {
+                if ($res->stopreason === result::MAX_TOKENS) {
+                    $fallback = get_string('msg_turnlimit', 'local_nit_assistant'); // Cut off: say so, never pass it as whole.
+                }
                 break; // Final answer.
             }
             if ($res->stopreason === result::MAX_TOKENS) {

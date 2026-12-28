@@ -17,7 +17,7 @@ namespace local_nit_assistant\tutor;
 
 /**
  * The words taught in a course, read from its glossary. pm/ih-cairo/setup/course-glossary.php
- * writes entries as concept + spans (nit-v-ar, nit-v-tr, nit-v-en, nit-v-ex) in a category per
+ * writes entries as concept + spans (nit-v-ar, nit-v-tr, nit-v-en, nit-v-ex, nit-v-exen, nit-v-note) in a category per
  * lesson ("Lesson 1"); an entry a teacher typed by hand is returned with its plain definition.
  *
  * @package    local_nit_assistant
@@ -33,7 +33,7 @@ final class vocabulary {
      *
      * @param int $courseid
      * @param int $userid
-     * @return array list of ['lesson' => ?int, 'ar', 'vowelled', 'translit', 'en', 'example']
+     * @return array list of ['lesson' => ?int, 'ar', 'vowelled', 'translit', 'en', 'example', 'example_en', 'note']
      */
     public static function entries(int $courseid, int $userid): array {
         global $DB;
@@ -75,6 +75,8 @@ final class vocabulary {
                 'translit' => $field('nit-v-tr'),
                 'en' => $en !== '' ? $en : trim(html_to_text($r->definition, 0, false)),
                 'example' => $field('nit-v-ex'),
+                'example_en' => $field('nit-v-exen'),
+                'note' => $field('nit-v-note'),
             ];
         }
         return $out;
@@ -90,10 +92,15 @@ final class vocabulary {
      */
     public static function search(array $entries, string $query, int $max = 5): array {
         $words = self::words($query);
+        foreach ($words as $w) {
+            if (preg_match('/^و(?:ال)?(\p{Arabic}{2,})$/u', $w, $m)) {
+                $words[] = $m[1]; // "and" is written joined to the next word.
+            }
+        }
         $scored = [];
         foreach ($entries as $i => $e) {
             $headwords = self::words("{$e['ar']} {$e['vowelled']} {$e['en']} {$e['translit']}");
-            $example = self::words($e['example']);
+            $example = self::words("{$e['example']} {$e['example_en']} {$e['note']}");
             $score = 0;
             foreach ($words as $w) {
                 $score += in_array($w, $headwords, true) ? 3 : (in_array($w, $example, true) ? 1 : 0);

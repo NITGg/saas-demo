@@ -113,7 +113,7 @@
         fab.innerHTML = ICON_CHAT + '<span class="nit-asst-dot" hidden></span>';
         var panel = el('section', 'nit-asst-panel', {role: 'dialog', 'aria-label': S.chat_title, hidden: ''});
         var head = el('header', 'nit-asst-head');
-        var title = el('h2', 'nit-asst-title');
+        var title = el('div', 'nit-asst-title', {role: 'heading', 'aria-level': '2'}); // The theme colours every h2 dark.
         title.textContent = S.chat_title;
         var btnNew = el('button', 'nit-asst-icon', {type: 'button', 'aria-label': S.chat_new, title: S.chat_new});
         btnNew.innerHTML = ICON_NEW;

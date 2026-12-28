@@ -108,6 +108,29 @@ usort($cards, static function ($a, $b) {
     return (int) $b['pct'] <=> (int) $a['pct'];
 });
 $total = count($cards);
+
+// ── Panels beside the course cards: a teacher's work, or a learner's dates, recordings, grades, certificates ──
+$teaching = \theme_nit\local\dashboard::teaching();
+$panels = [];
+if (!$teaching && $total) {
+    $visibleids = array_keys(array_filter($courses, static fn($c) => !empty($c->visible)));
+    $date = static fn(array $r): string => userdate($r['time'], get_string('strftimedaydatetime', 'langconfig'));
+    $panels = [
+        [$t('Coming up', 'قريبًا'), $t('Nothing scheduled in the next 30 days.', 'لا مواعيد خلال 30 يومًا القادمة.'),
+            array_map(static fn(array $r): array => [$r['name'], $r['url'], $r['course'], $date($r)],
+                \theme_nit\local\dashboard::upcoming($visibleids))],
+        [$t('Speaking to record', 'تسجيلات صوتية مطلوبة'), $t('You have recorded everything so far.', 'سجّلت كل المطلوب حتى الآن.'),
+            array_map(static fn(array $r): array => [$r['name'], $r['url'], $r['course'], ''],
+                \theme_nit\local\dashboard::recordings_to_make($visibleids))],
+        [$t('Recent grades', 'أحدث الدرجات'), $t('No grades yet.', 'لا درجات بعد.'),
+            array_map(static fn(array $r): array => [$r['name'], $r['url'], $r['course'], $r['grade']],
+                \theme_nit\local\dashboard::recent_grades($visibleids))],
+        [$t('Certificates', 'الشهادات'), $t('No certificates in your courses.', 'لا شهادات في كورساتك.'),
+            array_map(static fn(array $r): array => [$r['name'], $r['url'], $r['course'],
+                $r['issued'] ? $t('Issued', 'صدرت') : $t('Not yet', 'لم تصدر بعد')],
+                \theme_nit\local\dashboard::certificates())],
+    ];
+}
 $firstname = $USER->firstname !== '' ? $USER->firstname : $t('there', 'بك');
 
 // ── Build the dashboard HTML ─────────────────────────────────────────────────
@@ -147,6 +170,19 @@ ob_start();
   .nit-dash-resume{ background:var(--t-ink); color:var(--t-bg); border:0; padding:12px 26px; border-radius:10px; font-weight:600; font-size:14px; text-decoration:none; white-space:nowrap; }
   .nit-dash-resume:hover{ filter:brightness(1.12); color:var(--t-bg); }
   .nit-dash-empty{ border:1px solid var(--t-border); border-radius:16px; padding:40px; text-align:center; color:var(--t-muted); }
+  .nit-dash-panels{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:18px; margin-top:36px; }
+  .nit-dash-panel{ border:1px solid var(--t-border); border-radius:16px; padding:22px; }
+  .nit-dash-panel h2, .nit-dash-panel h3{ font-size:17px; font-weight:600; margin:0 0 10px; }
+  .nit-dash-panel ul{ list-style:none; margin:0; padding:0; }
+  .nit-dash-panel li{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:9px 0; border-top:1px solid var(--t-border); }
+  .nit-dash-panel li:first-child{ border-top:0; }
+  .nit-dash-panel li a{ color:var(--t-ink); font-weight:550; text-decoration:none; }
+  .nit-dash-panel li a:hover{ text-decoration:underline; }
+  .nit-dash-panel small{ display:block; color:var(--t-muted); }
+  .nit-dash-meta{ color:var(--t-muted); font-size:13px; text-align:end; flex:none; max-width:50%; }
+  .nit-dash-none{ color:var(--t-muted); font-size:14px; margin:0; }
+  .nit-dash-course{ margin-top:36px; }
+  .nit-dash-course .nit-dash-panels{ margin-top:0; }
   @media (max-width: 640px){ .nit-dash-row{ grid-template-columns:1fr; } .nit-dash-thumb{ width:100%; height:150px; } }
 </style>
 <div class="nit-dash">
@@ -154,7 +190,9 @@ ob_start();
     <div class="nit-dash-eyebrow"><?= $t('Dashboard', 'لوحتي') ?></div>
     <h1 class="nit-dash-h1"><?= $t('Welcome back, ', 'مرحبًا مجددًا، ') . $e($firstname) ?></h1>
     <p class="nit-dash-sub">
-      <?php if ($inprogress > 0): ?>
+      <?php if ($teaching): ?>
+        <?= $t('Your courses and what is waiting for you.', 'كورساتك وما ينتظر مراجعتك.') ?>
+      <?php elseif ($inprogress > 0): ?>
         <?= $inprogress . ' ' . $t('course(s) in progress.', 'دورة قيد التقدّم.') ?>
       <?php elseif ($total > 0): ?>
         <?= $t('Keep going — pick up where you left off.', 'واصِل من حيث توقّفت.') ?>
@@ -163,6 +201,38 @@ ob_start();
       <?php endif; ?>
     </p>
 
+    <?php if ($teaching):
+        $reportnames = ['completion' => $t('Course completion', 'إكمال الكورس'),
+            'progress' => $t('Activity completion', 'إكمال الأنشطة'), 'results' => $t('Teaching reports', 'تقارير التدريس')];
+        foreach ($teaching as $tc):
+            $lists = [
+                [$t('Submissions to grade', 'واجبات تنتظر التصحيح'), $tc['submissions'], $t('to grade', 'للتصحيح')],
+                [$t('Recordings to review', 'تسجيلات للمراجعة'), $tc['recordings'], $t('learner(s) recorded', 'متعلّم سجّل')],
+                [$t('Quiz results', 'نتائج الاختبارات'), $tc['quizzes'], $t('learner(s) finished', 'متعلّم أنهى')],
+            ]; ?>
+      <section class="nit-dash-course">
+        <h2 class="nit-dash-secttitle"><a href="<?= $e($tc['url']) ?>" style="color:inherit;text-decoration:none;"><?= $tc['name'] ?></a></h2>
+        <div class="nit-dash-panels">
+          <?php foreach ($lists as [$heading, $rows, $unit]): ?>
+          <div class="nit-dash-panel"><h3><?= $heading ?></h3>
+            <?php if (!$rows): ?><p class="nit-dash-none"><?= $t('No such activities in this course.', 'لا أنشطة من هذا النوع في الكورس.') ?></p><?php endif; ?>
+            <ul><?php foreach ($rows as $r): ?>
+              <li><span><a href="<?= $e($r['url']) ?>"><?= $r['name'] ?></a><small><?= $r['section'] ?></small></span><span class="nit-dash-meta"><?= $r['count'] . ' ' . $unit ?></span></li>
+            <?php endforeach; ?></ul>
+          </div>
+          <?php endforeach; ?>
+          <div class="nit-dash-panel"><h3><?= $t('Learner progress', 'تقدّم المتعلّمين') ?></h3>
+            <ul>
+              <li><span><?= $t('Learners', 'المتعلّمون') ?></span><span class="nit-dash-meta"><?= $tc['learners'] ?></span></li>
+              <?php foreach ($tc['reports'] as $r): ?>
+              <li><a href="<?= $e($r['url']) ?>"><?= $reportnames[$r['id']] ?></a></li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        </div>
+      </section>
+    <?php endforeach;
+    else: ?>
     <div class="nit-dash-stats">
       <div class="nit-dash-stat"><div class="n"><?= (int) $inprogress ?></div><div class="l"><?= $t('In progress', 'قيد التقدّم') ?></div></div>
       <div class="nit-dash-stat"><div class="n"><?= (int) $completed ?></div><div class="l"><?= $t('Completed', 'مكتملة') ?></div></div>
@@ -196,6 +266,19 @@ ob_start();
           </div>
         <?php endforeach; ?>
       </div>
+    <?php endif; ?>
+    <?php if ($panels): ?>
+      <div class="nit-dash-panels">
+        <?php foreach ($panels as [$heading, $empty, $rows]): ?>
+          <section class="nit-dash-panel"><h2><?= $heading ?></h2>
+            <?php if (!$rows): ?><p class="nit-dash-none"><?= $empty ?></p><?php endif; ?>
+            <ul><?php foreach ($rows as [$name, $url, $course, $meta]): ?>
+              <li><span><a href="<?= $e($url) ?>"><?= $name ?></a><small><?= $course ?></small></span><span class="nit-dash-meta"><?= $meta ?></span></li>
+            <?php endforeach; ?></ul>
+          </section>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>

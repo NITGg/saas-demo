@@ -32,7 +32,7 @@ final class config {
         'maxtoolcalls' => 6,
         'maxiterations' => 8,
         'maxturninput' => 30000,
-        'maxturnoutput' => 1500,
+        'maxturnoutput' => 3000, // Thinking counts too: at 1500 a turn with three look-ups ended mid-word.
         'maxconvmessages' => 60,
         'turntimeout' => 60,
     ];

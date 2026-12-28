@@ -1468,18 +1468,22 @@ class format_topics_renderer extends \format_topics\output\renderer {
         }
         $cover = html_writer::div($media, 'bthc__cover' . ($data->image ? '' : ' is-empty'));
 
+        // As elsewhere on the site: "1500 جنيه" / "1500 EGP".
+        $money = static fn(float $amount): string => s(\local_academy\local\home_data::price_label(
+            number_format($amount, 2) . ' ' . $info['currency']
+        ));
         // Price row: price, then the old price and the discount badge when an
         // offer applies (bassthalk.com shows "80.00  110.00  خصم 27%").
         if (!$info['haspricing']) {
             $price = html_writer::span(get_string('acad_free', 'theme_nit'), 'bthc__price bthc__price--free');
         } else if ($info['offerlabel'] !== '' && $info['offerfinal'] > 0 && $info['offerfinal'] < $info['price']) {
             $pct   = (int) round(($info['price'] - $info['offerfinal']) / $info['price'] * 100);
-            $price = html_writer::span(s(number_format($info['offerfinal'], 2)), 'bthc__price')
-                   . html_writer::tag('s', s(number_format($info['price'], 2)), ['class' => 'bthc__oldprice'])
+            $price = html_writer::span($money($info['offerfinal']), 'bthc__price')
+                   . html_writer::tag('s', $money($info['price']), ['class' => 'bthc__oldprice'])
                    . html_writer::span(get_string('acad_discount', 'theme_nit', $pct), 'bthc__discount',
                        ['title' => s($info['offerlabel'])]);
         } else {
-            $price = html_writer::span(s(number_format($info['price'], 2)), 'bthc__price');
+            $price = html_writer::span($money($info['price']), 'bthc__price');
         }
         $pricerow = html_writer::div($price, 'bthc__price-row');
 
@@ -1651,7 +1655,7 @@ class format_topics_renderer extends \format_topics\output\renderer {
         global $USER, $CFG;
 
         $out = ['enrolled' => false, 'covered' => false, 'free' => true, 'haspricing' => false,
-            'price' => 0.0, 'offerlabel' => '', 'offerfinal' => 0.0];
+            'price' => 0.0, 'currency' => '', 'offerlabel' => '', 'offerfinal' => 0.0];
         $uid = (int) ($USER->id ?? 0);
         $ctx = context_course::instance($courseid);
         $out['enrolled'] = $uid > 0 && is_enrolled($ctx, $uid, '', true);
@@ -1676,6 +1680,7 @@ class format_topics_renderer extends \format_topics\output\renderer {
                 $pricing = \local_payments\price_resolver::resolve($courseid, $uid);
                 $base = (float) $pricing->price;
                 $out['price'] = $base;
+                $out['currency'] = (string) $pricing->currency;
                 $summary = \local_nit_commerce\discount_manager::offer_summary('course', (int) $courseid, $base);
                 if ($summary) {
                     $out['offerlabel'] = $summary['label'];

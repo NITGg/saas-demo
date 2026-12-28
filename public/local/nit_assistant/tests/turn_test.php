@@ -214,6 +214,17 @@ final class turn_test extends \advanced_testcase {
         $this->assertSame(['messageid' => null], end($this->events)[1]);
     }
 
+    public function test_a_final_answer_cut_off_by_the_output_limit_says_so(): void {
+        global $DB;
+        $id = $this->conversation();
+        $cut = fake_client::text('Yes, the sentence is corr');
+        $cut->stopreason = result::MAX_TOKENS;
+        $this->llm->script = [$cut];
+        $this->run_turn($id);
+        $saved = $DB->get_field('local_nit_asst_msg', 'content', ['convid' => $id, 'role' => 'assistant']);
+        $this->assertStringContainsString("couldn't complete that answer", $saved);
+    }
+
     public function test_history_starts_with_the_user_and_marks_staff_replies(): void {
         global $DB;
         $id = $this->conversation('first');

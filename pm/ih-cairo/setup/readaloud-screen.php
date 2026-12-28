@@ -53,6 +53,7 @@ $strings = [
     'fullreportnoeval' => 'اعرض النص',
     'returnmenu' => 'عودة إلى القائمة',
     'returntomenu' => 'عودة إلى القائمة',
+    'backtotop' => 'اعرض النتيجة',
     'reattempt' => 'حاول مرة أخرى',
     'wpm' => 'السرعة',
     'unit_wpm' => 'كلمة في الدقيقة',

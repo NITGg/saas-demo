@@ -278,7 +278,7 @@ $string['tutor_disclaimer_default'] = 'This is a learning aid, not a final asses
 $string['tutor_disclaimer_desc'] = 'Shown at the top of the tutor chat and added to answers that sound like an assessment. Empty = the standard sentence. Use {mlang} for two languages.';
 $string['tutor_enabled'] = 'Arabic tutor inside courses';
 $string['tutor_enabled_desc'] = 'On course pages the chat becomes an Arabic tutor that knows the learner\'s level and lesson. Off = no chat button inside courses; the support chat on other pages is not affected.';
-$string['tutor_greeting'] = 'أهلًا! 👋 I\'m your Arabic learning assistant. Ask me what a word means, send me a sentence to correct, or ask for practice from your lesson.';
+$string['tutor_greeting'] = 'Hello, أهلًا! 👋 I\'m your Arabic learning assistant. Ask me what a word means, send me a sentence to correct, or ask for practice from your lesson.';
 $string['tutor_logbodies'] = 'Store the text of tutor chats';
 $string['tutor_logbodies_desc'] = 'Off (recommended): only times, tokens and tool names are stored; the text is kept for up to two hours so the tutor can follow the conversation, then dropped. Messages to and from the team are always stored.';
 $string['tutor_title'] = 'Arabic tutor';

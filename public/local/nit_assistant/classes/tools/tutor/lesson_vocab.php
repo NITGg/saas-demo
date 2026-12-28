@@ -65,7 +65,7 @@ final class lesson_vocab extends tool {
             'type' => 'object',
             'properties' => [
                 'query' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
-                'lesson' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'description' => 'Only this lesson'],
+                'lesson' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'description' => 'Prefer this lesson'],
             ],
             'required' => ['query'],
             'additionalProperties' => false,
@@ -80,14 +80,16 @@ final class lesson_vocab extends tool {
             return self::fail('not_authorized', 'The user is not in this course.');
         }
         $entries = vocabulary::entries($ctx->courseid, $ctx->userid);
-        if (!empty($input['lesson'])) {
-            $entries = array_values(array_filter($entries, static fn(array $e): bool => $e['lesson'] === $input['lesson']));
-        }
-        $found = vocabulary::search($entries, $input['query']);
-        if ($found) {
-            return self::ok(['entries' => $found]);
-        }
         $reached = learner::lesson($ctx->userid, $ctx->courseid);
+        $inlesson = array_filter($entries, static fn(array $e): bool => $e['lesson'] === ($input['lesson'] ?? null));
+        // A lesson the word is not in must not make it look untaught: search the whole course then.
+        $found = vocabulary::search($inlesson, $input['query']) ?: vocabulary::search($entries, $input['query']);
+        if ($found) {
+            // Said outright: left to compare the numbers itself, the model called lesson 1 words "later".
+            return self::ok(['entries' => array_map(static fn(array $e): array => $e + [
+                'already_taught' => $e['lesson'] === null || $e['lesson'] <= $reached,
+            ], $found)]);
+        }
         $known = array_filter($entries, static fn(array $e): bool => $e['lesson'] === null || $e['lesson'] <= $reached);
         return self::ok([
             'entries' => [],
